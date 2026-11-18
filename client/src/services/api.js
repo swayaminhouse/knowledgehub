@@ -1,7 +1,8 @@
+
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: '/api/v1',
+  baseURL: import.meta.env.VITE_API_BASE_URL || '/api/v1',
   headers: {
     'Content-Type': 'application/json',
   },
@@ -16,16 +17,12 @@ api.interceptors.response.use(
     const path = window.location.pathname;
     const requestUrl = error.config?.url || '';
 
-    // These authentication endpoints may return 401 when
-    // the user is not logged in. AuthContext handles /auth/me.
     const isAuthRequest =
       requestUrl.includes('/auth/login') ||
       requestUrl.includes('/auth/register') ||
       requestUrl.includes('/auth/me') ||
       requestUrl.includes('/auth/logout');
 
-    // Redirect only when a protected API request reports
-    // an unauthenticated or expired session.
     if (
       status === 401 &&
       !isAuthRequest &&

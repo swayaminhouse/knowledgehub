@@ -20,8 +20,8 @@ const allowedOrigins = [
   'http://localhost:3000',
   'http://127.0.0.1:5179',
   'http://192.168.1.73:5179',
+  'https://knowledgemanagement.pages.dev',
 ];
-
 app.use(
   cors({
     origin: (origin, callback) => {
@@ -48,7 +48,7 @@ app.use(
   session({
     store: new PgSession({
       pool,
-      createTableIfMissing: true,
+      createTableIfMissing: false,
     }),
     name: 'knowledgehub.sid',
     secret: process.env.SESSION_SECRET,
@@ -57,7 +57,7 @@ app.use(
     cookie: {
       httpOnly: true,
       secure: process.env.COOKIE_SECURE === 'true',
-      sameSite: 'lax',
+      sameSite: 'none',
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
     },
   })
