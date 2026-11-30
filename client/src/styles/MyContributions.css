@@ -1,0 +1,236 @@
+/* MyContributions.css */
+@import './FAQCommon.css';
+
+.faq-contributions-container {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.faq-contrib-tabs-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--color-bg-card);
+  padding: 6px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  overflow-x: auto;
+}
+
+/* 2. Unselected / Inactive Tabs Base State */
+.faq-contrib-tabs-bar button.faq-contrib-tab,
+.faq-contrib-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  background-color: transparent !important;
+  background: transparent !important;
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #123F55 !important;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: none !important;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+/* Unselected Icons */
+.faq-contrib-tabs-bar button.faq-contrib-tab svg,
+.faq-contrib-tab svg {
+  color: #123F55 !important;
+  stroke: #123F55 !important;
+  flex-shrink: 0;
+  transition: color 0.15s ease, stroke 0.15s ease;
+}
+
+/* Unselected Text Spans */
+.faq-contrib-tabs-bar button.faq-contrib-tab span:not(.faq-contrib-count),
+.faq-contrib-tab span:not(.faq-contrib-count) {
+  color: #123F55 !important;
+}
+
+/* Unselected Count Badges: Light grey background with dark text */
+.faq-contrib-tabs-bar button.faq-contrib-tab .faq-contrib-count,
+.faq-contrib-count {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
+  background-color: #e5edf2 !important;
+  color: #123F55 !important;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+/* 3. Hover State for Unselected Tabs */
+.faq-contrib-tabs-bar button.faq-contrib-tab:hover:not(.active),
+.faq-contrib-tab:hover:not(.active) {
+  background-color: #eef4f8 !important;
+  color: #123F55 !important;
+  border-color: rgba(18, 63, 85, 0.15);
+  box-shadow: none !important;
+}
+
+.faq-contrib-tabs-bar button.faq-contrib-tab:hover:not(.active) svg,
+.faq-contrib-tab:hover:not(.active) svg {
+  color: #123F55 !important;
+  stroke: #123F55 !important;
+}
+
+.faq-contrib-tabs-bar button.faq-contrib-tab:hover:not(.active) span:not(.faq-contrib-count),
+.faq-contrib-tab:hover:not(.active) span:not(.faq-contrib-count) {
+  color: #123F55 !important;
+}
+
+.faq-contrib-tabs-bar button.faq-contrib-tab:hover:not(.active) .faq-contrib-count,
+.faq-contrib-tab:hover:not(.active) .faq-contrib-count {
+  background-color: #dbe7ef !important;
+  color: #123F55 !important;
+}
+
+/* 1. Selected / Active Tab */
+.faq-contrib-tabs-bar button.faq-contrib-tab.active,
+.faq-contrib-tabs-bar button.faq-contrib-tab[aria-selected="true"],
+.faq-contrib-tab.active {
+  background-color: #123F55 !important;
+  color: #FFFFFF !important;
+  border-color: #123F55 !important;
+  font-weight: 600;
+  box-shadow: none !important;
+}
+
+/* Selected Tab Icons: White */
+.faq-contrib-tabs-bar button.faq-contrib-tab.active svg,
+.faq-contrib-tabs-bar button.faq-contrib-tab[aria-selected="true"] svg,
+.faq-contrib-tab.active svg {
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
+}
+
+/* Selected Tab Text: White */
+.faq-contrib-tabs-bar button.faq-contrib-tab.active span:not(.faq-contrib-count),
+.faq-contrib-tabs-bar button.faq-contrib-tab[aria-selected="true"] span:not(.faq-contrib-count),
+.faq-contrib-tab.active span:not(.faq-contrib-count) {
+  color: #FFFFFF !important;
+}
+
+/* Selected Tab Count Badges: Contrasting background with clearly visible text */
+.faq-contrib-tabs-bar button.faq-contrib-tab.active .faq-contrib-count,
+.faq-contrib-tabs-bar button.faq-contrib-tab[aria-selected="true"] .faq-contrib-count,
+.faq-contrib-tab.active .faq-contrib-count {
+  background-color: #FFFFFF !important;
+  color: #123F55 !important;
+  font-weight: 700 !important;
+}
+
+/* Selected Tab Hover State: Keep Dark Blue background and White text (never golden) */
+.faq-contrib-tabs-bar button.faq-contrib-tab.active:hover,
+.faq-contrib-tabs-bar button.faq-contrib-tab[aria-selected="true"]:hover,
+.faq-contrib-tab.active:hover {
+  background-color: #0c2d3d !important;
+  color: #FFFFFF !important;
+  border-color: #0c2d3d !important;
+  box-shadow: none !important;
+}
+
+.faq-contrib-tabs-bar button.faq-contrib-tab.active:hover svg,
+.faq-contrib-tabs-bar button.faq-contrib-tab[aria-selected="true"]:hover svg,
+.faq-contrib-tab.active:hover svg {
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
+}
+
+.faq-contrib-tabs-bar button.faq-contrib-tab.active:hover span:not(.faq-contrib-count),
+.faq-contrib-tabs-bar button.faq-contrib-tab[aria-selected="true"]:hover span:not(.faq-contrib-count),
+.faq-contrib-tab.active:hover span:not(.faq-contrib-count) {
+  color: #FFFFFF !important;
+}
+
+.faq-contrib-tabs-bar button.faq-contrib-tab.active:hover .faq-contrib-count,
+.faq-contrib-tabs-bar button.faq-contrib-tab[aria-selected="true"]:hover .faq-contrib-count,
+.faq-contrib-tab.active:hover .faq-contrib-count {
+  background-color: #FFFFFF !important;
+  color: #123F55 !important;
+}
+
+/* 4. Focus State */
+.faq-contrib-tabs-bar button.faq-contrib-tab:focus-visible,
+.faq-contrib-tab:focus-visible {
+  outline: 2px solid #123F55 !important;
+  outline-offset: 2px;
+  box-shadow: none !important;
+}
+
+.faq-contrib-tabs-bar button.faq-contrib-tab.active:focus-visible,
+.faq-contrib-tab.active:focus-visible {
+  outline: 2px solid #fead06 !important;
+  outline-offset: 2px;
+  background-color: #123F55 !important;
+  color: #FFFFFF !important;
+  box-shadow: none !important;
+}
+
+.faq-contrib-tabs-bar button.faq-contrib-tab.active:focus-visible svg,
+.faq-contrib-tab.active:focus-visible svg {
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
+}
+
+.faq-contrib-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.faq-contrib-item-card {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 18px 22px;
+  box-shadow: var(--shadow-xs);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.faq-contrib-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.faq-contrib-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.faq-contrib-title {
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.faq-contrib-title:hover {
+  text-decoration: underline;
+}
+
+.faq-contrib-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  flex-wrap: wrap;
+}
+

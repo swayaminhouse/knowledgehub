@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "knowledgehub-api",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-11-18",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "alias": {
+    "iconv-lite": "./src/shims/iconv-lite.cjs"
+  },
+  "workers_dev": true,
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "0a04d1eb9b444224b6901a2480ad0edc"
+    }
+  ],
+  // "r2_buckets": [
+  //   {
+  //     "binding": "STORAGE_BUCKET",
+  //     "bucket_name": "knowledgehub-storage"
+  //   }
+  // ]
+}

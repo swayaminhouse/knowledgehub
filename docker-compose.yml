@@ -1,0 +1,76 @@
+services:
+  # 1. PostgreSQL Database Container
+  db:
+    image: postgres:16-alpine
+    container_name: knowledgehub-db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_DB: knowledgehub
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Automatically run SQL migrations on first database boot:
+      - ./server/src/migrations/001_initial_schema.sql:/docker-entrypoint-initdb.d/01_initial.sql:ro
+      - ./server/src/migrations/002_developer_faq_schema.sql:/docker-entrypoint-initdb.d/02_faq.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d knowledgehub"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - knowledgehub-net
+
+  # 2. Node.js Express API Backend
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: knowledgehub-server
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT: 5002
+      NODE_ENV: production
+      DATABASE_URL: postgresql://postgres:postgrespassword@db:5432/knowledgehub
+      SESSION_SECRET: knowledgehub_super_secret_session_key_2026
+      JWT_SECRET: knowledgehub_jwt_secret_token_key_2026
+      COOKIE_SECURE: "false"
+      CLIENT_URL: http://localhost:5179
+      UPLOAD_DIR: ./uploads
+      MAX_FILE_SIZE_MB: 10
+      ADMIN_REGISTRATION_KEY: swayam-admin-secret-key-2026
+    ports:
+      - "5002:5002"
+    volumes:
+      - server-uploads:/app/uploads
+    networks:
+      - knowledgehub-net
+
+  # 3. React Frontend Client (Nginx)
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: knowledgehub-client
+    restart: always
+    depends_on:
+      - server
+    ports:
+      - "5179:80"
+    networks:
+      - knowledgehub-net
+
+volumes:
+  pgdata:
+    driver: local
+  server-uploads:
+    driver: local
+
+networks:
+  knowledgehub-net:
+    driver: bridge
