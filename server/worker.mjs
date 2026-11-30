@@ -10,11 +10,11 @@ const server = createServer((req, res) => {
     process.env.HYPERDRIVE_CONNECTION_STRING = env.HYPERDRIVE.connectionString;
   }
   if (env.SESSION_SECRET) {
-    process.env.SESSION_SECRET = env.SESSION_SECRET;
-  }
-  if (env.JWT_SECRET) {
-    process.env.JWT_SECRET = env.JWT_SECRET;
-  }
+  process.env.SESSION_SECRET = env.SESSION_SECRET;
+}
+if (env.JWT_SECRET) {
+  process.env.JWT_SECRET = env.JWT_SECRET;
+}
   if (env.CLIENT_URL) {
     process.env.CLIENT_URL = env.CLIENT_URL;
   }

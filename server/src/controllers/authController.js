@@ -3,8 +3,8 @@ const jwt = require('jsonwebtoken');
 
 const db = require('../config/db');
 
-const JWT_SECRET =
-  process.env.JWT_SECRET || 'knowledgehub_jwt_secret_token_key_2026';
+
+  const JWT_SECRET = process.env.JWT_SECRET;
 
 function generateToken(user) {
   return jwt.sign(

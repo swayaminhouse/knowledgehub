@@ -10,6 +10,8 @@ const { errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
 
+require('dotenv').config();
+
 // Trust reverse proxy (Nginx / Cloudflare)
 app.set('trust proxy', true);
 
@@ -71,7 +73,7 @@ app.use(
       pruneSessionInterval: false,
     }),
     name: 'knowledgehub.sid',
-    secret: process.env.SESSION_SECRET || 'knowledgehub_secret_default',
+    secret: process.env.SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
     cookie: {
