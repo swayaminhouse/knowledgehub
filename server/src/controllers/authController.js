@@ -138,12 +138,13 @@ async function registerAdmin(req, res, next) {
 async function login(req, res, next) {
   try {
     const validatedData = loginSchema.parse(req.body);
-    const { email, password } = validatedData;
+    const email = validatedData.email.trim().toLowerCase();
+    const password = validatedData.password;
 
     const result = await db.query(
       `SELECT id, name, email, password_hash, role, created_at
        FROM users
-       WHERE LOWER(email) = LOWER($1)`,
+       WHERE LOWER(TRIM(email)) = $1`,
       [email]
     );
 
