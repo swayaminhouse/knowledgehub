@@ -1,7 +1,6 @@
 
 name = "knowledgehub-frontend"
 compatibility_date = "2026-11-17"
-keep_vars = true
 
 pages_build_output_dir = "./dist"
 
