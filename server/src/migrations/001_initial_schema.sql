@@ -56,6 +56,15 @@ CREATE TABLE IF NOT EXISTS notes (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Table 6: session (connect-pg-simple)
+CREATE TABLE IF NOT EXISTS "session" (
+    "sid" VARCHAR NOT NULL PRIMARY KEY,
+    "sess" JSON NOT NULL,
+    "expire" TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS "idx_session_expire" ON "session"("expire");
+
 -- Indexes for performance
 CREATE INDEX IF NOT EXISTS idx_resources_user_id ON resources(user_id);
 CREATE INDEX IF NOT EXISTS idx_resources_resource_type ON resources(resource_type);

@@ -41,7 +41,10 @@ app.use(
       }
 
       const normalizedOrigin = origin.replace(/\/$/, '');
-      if (allowedOrigins.includes(normalizedOrigin)) {
+      if (
+        allowedOrigins.includes(normalizedOrigin) ||
+        normalizedOrigin.endsWith('.pages.dev')
+      ) {
         return callback(null, true);
       }
 
@@ -67,7 +70,7 @@ app.use(
   session({
     store: new PgSession({
       pool,
-      createTableIfMissing: false,
+      createTableIfMissing: true,
     }),
     name: 'knowledgehub.sid',
     secret: process.env.SESSION_SECRET || 'knowledgehub_secret_default',

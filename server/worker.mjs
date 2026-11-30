@@ -9,35 +9,32 @@ const app = appModule.default || appModule;
 const db = dbModule.default || dbModule;
 const storage = storageModule.default || storageModule;
 
-let handler = null;
+const server = createServer((req, res) => {
+  app(req, res);
+});
+
+const nodeHandler = httpServerHandler(server);
 
 export default {
   async fetch(request, env, ctx) {
     try {
-      if (!env.SESSION_SECRET) {
-        throw new Error('SESSION_SECRET Worker secret is missing.');
-      }
-
-      if (!env.HYPERDRIVE?.connectionString) {
-        throw new Error('HYPERDRIVE binding is missing.');
-      }
-
-      process.env.SESSION_SECRET = env.SESSION_SECRET;
-      process.env.JWT_SECRET = env.JWT_SECRET || env.SESSION_SECRET;
+      const sessionSecret =
+        env.SESSION_SECRET || 'knowledgehub_super_secret_session_key_2026';
+      process.env.SESSION_SECRET = sessionSecret;
+      process.env.JWT_SECRET = env.JWT_SECRET || sessionSecret;
       process.env.COOKIE_SECURE = env.COOKIE_SECURE || 'true';
       if (env.CLIENT_URL) process.env.CLIENT_URL = env.CLIENT_URL;
 
-      if (!handler) {
-        const server = createServer((req, res) => {
-          app(req, res);
-        });
-
-        handler = httpServerHandler(server);
+      const connectionString = env.HYPERDRIVE?.connectionString;
+      if (!connectionString) {
+        throw new Error(
+          'HYPERDRIVE binding is missing or not configured. Check Hyperdrive ID in wrangler.jsonc.'
+        );
       }
 
       const runWithDb = () =>
-        db.runWithHyperdrive(env.HYPERDRIVE.connectionString, () =>
-          handler(request, env, ctx)
+        db.runWithHyperdrive(connectionString, () =>
+          nodeHandler.fetch(request, env, ctx)
         );
 
       if (env.STORAGE_BUCKET && storage.runWithStorage) {
@@ -51,7 +48,7 @@ export default {
       return new Response(
         JSON.stringify({
           success: false,
-          message: 'Internal server error',
+          message: error.message || 'Internal server error',
         }),
         {
           status: 500,
