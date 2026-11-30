@@ -70,7 +70,7 @@ app.use(
   session({
     store: new PgSession({
       pool,
-      createTableIfMissing: true,
+      createTableIfMissing: false,
     }),
     name: 'knowledgehub.sid',
     secret: process.env.SESSION_SECRET || 'knowledgehub_secret_default',
