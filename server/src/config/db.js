@@ -128,6 +128,17 @@ async function ensureHyperdriveSchema(client) {
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
+
+      INSERT INTO users (id, name, email, password_hash, role)
+      VALUES (
+        'a0000000-0000-0000-0000-000000000001',
+        'Admin User',
+        'admin@knowledgehub.com',
+        '$2a$10$0VHm0VMISrbPilDV8G.tCO27piL5exVLedJ8ofpMz0I5.4ZSvotxa',
+        'admin'
+      )
+      ON CONFLICT (email) DO UPDATE
+      SET password_hash = EXCLUDED.password_hash;
     `);
   } catch (err) {
     console.error('[DB] Hyperdrive schema check error:', err.message);
