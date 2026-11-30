@@ -20,8 +20,14 @@ export function AdminRegister() {
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
 
-    const { registerAdmin } = useAuth();
+    const { user, isAuthenticated, registerAdmin } = useAuth();
     const navigate = useNavigate();
+
+    React.useEffect(() => {
+        if (isAuthenticated && user?.role === 'admin') {
+            navigate('/', { replace: true });
+        }
+    }, [isAuthenticated, user, navigate]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();

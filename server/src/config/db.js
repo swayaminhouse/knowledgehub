@@ -47,7 +47,8 @@ if (databaseUrl) {
 
 function getHyperdriveConnectionString() {
   const connectionString =
-    hyperdriveContext.getStore()?.connectionString;
+    hyperdriveContext.getStore()?.connectionString ||
+    process.env.HYPERDRIVE_CONNECTION_STRING;
 
   if (!connectionString) {
     throw new Error(
@@ -168,7 +169,7 @@ function runWithHyperdrive(connectionString, callback) {
 // Pool-compatible facade for existing application code
 const pool = {
   query: async (...args) => {
-    if (hyperdriveContext.getStore()) {
+    if (hyperdriveContext.getStore() || process.env.HYPERDRIVE_CONNECTION_STRING) {
       return withHyperdriveClient((client) =>
         client.query(...args)
       );
@@ -293,7 +294,7 @@ async function closeDatabase() {
 // Database health check
 async function checkDatabaseHealth() {
   try {
-    if (hyperdriveContext.getStore()) {
+    if (hyperdriveContext.getStore() || process.env.HYPERDRIVE_CONNECTION_STRING) {
       const start = Date.now();
 
       const res = await query(
@@ -347,7 +348,7 @@ async function checkDatabaseHealth() {
 
 // Unified query wrapper
 async function query(text, params = []) {
-  if (hyperdriveContext.getStore()) {
+  if (hyperdriveContext.getStore() || process.env.HYPERDRIVE_CONNECTION_STRING) {
     return withHyperdriveClient((client) =>
       client.query(text, params)
     );
@@ -450,7 +451,8 @@ function executeFallbackQuery(text, params) {
     normalized.includes('FROM users') &&
     (normalized.includes('WHERE email =') ||
       normalized.includes('LOWER(email)') ||
-      normalized.includes('WHERE LOWER(email)'))
+      normalized.includes('WHERE LOWER(email)') ||
+      normalized.includes('TRIM(email)'))
   ) {
     const email = params[0];
 
@@ -1076,7 +1078,7 @@ function uuidPattern(str) {
 // Database transaction connection
 async function connect() {
   // Cloudflare Hyperdrive transaction
-  if (hyperdriveContext.getStore()) {
+  if (hyperdriveContext.getStore() || process.env.HYPERDRIVE_CONNECTION_STRING) {
     const client = new Client({
       connectionString: getHyperdriveConnectionString(),
     });

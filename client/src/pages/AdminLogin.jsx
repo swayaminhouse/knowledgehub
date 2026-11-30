@@ -9,8 +9,14 @@ export function AdminLogin() {
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
 
-    const { login, logout } = useAuth();
+    const { user, isAuthenticated, login, logout } = useAuth();
     const navigate = useNavigate();
+
+    React.useEffect(() => {
+        if (isAuthenticated && user?.role === 'admin') {
+            navigate('/', { replace: true });
+        }
+    }, [isAuthenticated, user, navigate]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();

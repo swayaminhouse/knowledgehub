@@ -25,6 +25,7 @@ export function AuthProvider({ children }) {
         }
       } catch {
         if (isMounted) {
+          localStorage.removeItem('token');
           setUser(null);
         }
       } finally {
@@ -48,6 +49,10 @@ export function AuthProvider({ children }) {
       throw new Error(res.message || 'Login failed.');
     }
 
+    if (res.data?.token) {
+      localStorage.setItem('token', res.data.token);
+    }
+
     setUser(res.data.user);
     return res.data.user;
   };
@@ -57,6 +62,10 @@ export function AuthProvider({ children }) {
 
     if (!res.success || !res.data?.user) {
       throw new Error(res.message || 'Registration failed.');
+    }
+
+    if (res.data?.token) {
+      localStorage.setItem('token', res.data.token);
     }
 
     setUser(res.data.user);
@@ -75,6 +84,10 @@ export function AuthProvider({ children }) {
       throw new Error(res.message || 'Admin registration failed.');
     }
 
+    if (res.data?.token) {
+      localStorage.setItem('token', res.data.token);
+    }
+
     setUser(res.data.user);
     return res.data.user;
   };
@@ -83,6 +96,7 @@ export function AuthProvider({ children }) {
     try {
       await authService.logout();
     } finally {
+      localStorage.removeItem('token');
       setUser(null);
     }
   };

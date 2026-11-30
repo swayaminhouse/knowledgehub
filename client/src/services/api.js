@@ -8,6 +8,18 @@ const api = axios.create({
   withCredentials: true,
 });
 
+// Request interceptor to attach JWT token if present
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
 // Handle authentication errors
 api.interceptors.response.use(
   (response) => response,
@@ -26,8 +38,11 @@ api.interceptors.response.use(
       status === 401 &&
       !isAuthRequest &&
       path !== '/login' &&
-      path !== '/register'
+      path !== '/register' &&
+      path !== '/admin-login' &&
+      path !== '/admin-register'
     ) {
+      localStorage.removeItem('token');
       window.location.href = '/login?expired=true';
     }
 

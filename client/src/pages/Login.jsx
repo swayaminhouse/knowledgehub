@@ -10,7 +10,7 @@ export function Login() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  const { login } = useAuth();
+  const { user, isAuthenticated, login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -25,7 +25,15 @@ export function Login() {
     }
   }, [isExpired, navigate, location.state]);
 
-  const from = location.state?.from?.pathname || '/';
+  const rawFrom = location.state?.from?.pathname;
+  const invalidRedirects = ['/login', '/register', '/admin-login', '/admin-register', '/logout'];
+  const from = (rawFrom && !invalidRedirects.includes(rawFrom)) ? rawFrom : '/';
+
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      navigate(from, { replace: true });
+    }
+  }, [isAuthenticated, user, from, navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -44,6 +52,7 @@ export function Login() {
     } catch (err) {
       setError(
         err.response?.data?.message ||
+        err.message ||
         'Login failed. Please check your credentials.'
       );
     } finally {
