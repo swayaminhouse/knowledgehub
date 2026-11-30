@@ -56,10 +56,6 @@ app.use(
   })
 );
 
-if (process.env.NODE_ENV !== 'test') {
-  app.use(morgan('dev'));
-}
-
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
@@ -71,6 +67,8 @@ app.use(
     store: new PgSession({
       pool,
       createTableIfMissing: false,
+      disableTouch: true,
+      pruneSessionInterval: false,
     }),
     name: 'knowledgehub.sid',
     secret: process.env.SESSION_SECRET || 'knowledgehub_secret_default',

@@ -24,6 +24,9 @@ export async function onRequest(context) {
   const response = await fetch(targetUrl, init);
 
   const responseHeaders = new Headers(response.headers);
+  responseHeaders.delete('content-encoding');
+  responseHeaders.delete('content-length');
+  responseHeaders.delete('transfer-encoding');
 
   // Ensure Set-Cookie headers are properly forwarded without being merged or scoped to wrong domain
   const setCookies =
