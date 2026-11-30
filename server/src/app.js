@@ -11,7 +11,7 @@ const { errorHandler } = require('./middleware/errorHandler');
 const app = express();
 
 // Trust reverse proxy (Nginx / Cloudflare)
-app.set('trust proxy', 1);
+app.set('trust proxy', true);
 
 // CORS configuration
 const configuredOrigins = (process.env.CLIENT_URL || '')
@@ -79,7 +79,8 @@ app.use(
     cookie: {
       httpOnly: true,
       secure: isSecure,
-      sameSite: isSecure ? 'none' : 'lax',
+      sameSite: 'lax',
+      path: '/',
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
     },
   })
