@@ -17,6 +17,8 @@ coverage/
 # Uploaded files during development
 server/uploads/*
 !server/uploads/.gitkeep
+uploads/*
+!uploads/.gitkeep
 
 # Logs
 npm-debug.log*
@@ -33,3 +35,5 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.temp
+test_scratch_*
+test_notes.md

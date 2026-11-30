@@ -19,6 +19,7 @@ const inMemoryStore = {
   resource_files: [],
   resource_links: [],
   notes: [],
+  sessions: {},
 };
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -95,13 +96,11 @@ const pool = {
       );
     }
 
-    if (localPool) {
+    if (localPool && isConnected) {
       return localPool.query(...args);
     }
 
-    throw new Error(
-      'Database is not configured. Set DATABASE_URL locally or bind HYPERDRIVE in Cloudflare.'
-    );
+    return query(...args);
   },
 
   connect: async () => connect(),
@@ -198,6 +197,21 @@ async function initDatabase({
   }
 }
 
+// Gracefully close database connections
+async function closeDatabase() {
+  if (localPool) {
+    try {
+      await localPool.end();
+    } catch (err) {
+      console.error('[DB] Error closing PostgreSQL pool:', err.message);
+    } finally {
+      localPool = null;
+      isConnected = false;
+      dbMode = 'fallback';
+    }
+  }
+}
+
 // Database health check
 async function checkDatabaseHealth() {
   try {
@@ -276,6 +290,40 @@ async function query(text, params = []) {
 function executeFallbackQuery(text, params) {
   const normalized = text.trim();
 
+  // Handle session queries for connect-pg-simple
+  if (normalized.includes('FROM "session"') || normalized.includes('FROM session')) {
+    const sid = params[0];
+    const sess = inMemoryStore.sessions?.[sid];
+    if (sess) {
+      return {
+        rows: [{ sess: typeof sess === 'string' ? JSON.parse(sess) : sess }],
+        rowCount: 1,
+      };
+    }
+    return { rows: [], rowCount: 0 };
+  }
+
+  if (
+    normalized.includes('INTO "session"') ||
+    normalized.includes('INTO session') ||
+    normalized.includes('UPDATE "session"') ||
+    normalized.includes('UPDATE session')
+  ) {
+    if (!inMemoryStore.sessions) inMemoryStore.sessions = {};
+    // connect-pg-simple passes [sess, expire, sid]
+    const sess = params[0];
+    const sid = params[2] || params[0];
+    inMemoryStore.sessions[sid] = sess;
+    return { rows: [{ sid }], rowCount: 1 };
+  }
+
+  if (normalized.includes('DELETE FROM "session"') || normalized.includes('DELETE FROM session')) {
+    if (inMemoryStore.sessions && params[0]) {
+      delete inMemoryStore.sessions[params[0]];
+    }
+    return { rows: [], rowCount: 1 };
+  }
+
   // Handle SELECT 1
   if (normalized.startsWith('SELECT 1')) {
     return {
@@ -286,7 +334,7 @@ function executeFallbackQuery(text, params) {
 
   // Users: INSERT
   if (normalized.startsWith('INSERT INTO users')) {
-    const [name, email, password_hash] = params;
+    const [name, email, password_hash, role] = params;
 
     const existing = inMemoryStore.users.find(
       (u) => u.email.toLowerCase() === email.toLowerCase()
@@ -306,6 +354,7 @@ function executeFallbackQuery(text, params) {
       name,
       email,
       password_hash,
+      role: role || 'user',
       created_at: new Date(),
       updated_at: new Date(),
     };
@@ -319,7 +368,12 @@ function executeFallbackQuery(text, params) {
   }
 
   // Users: SELECT by email
-  if (normalized.includes('FROM users WHERE email =')) {
+  if (
+    normalized.includes('FROM users') &&
+    (normalized.includes('WHERE email =') ||
+      normalized.includes('LOWER(email)') ||
+      normalized.includes('WHERE LOWER(email)'))
+  ) {
     const email = params[0];
 
     const user = inMemoryStore.users.find(
@@ -335,7 +389,10 @@ function executeFallbackQuery(text, params) {
   }
 
   // Users: SELECT by ID
-  if (normalized.includes('FROM users WHERE id =')) {
+  if (
+    normalized.includes('FROM users') &&
+    (normalized.includes('WHERE id =') || normalized.includes('WHERE id='))
+  ) {
     const id = params[0];
 
     const user = inMemoryStore.users.find(
@@ -455,11 +512,16 @@ function executeFallbackQuery(text, params) {
     normalized.includes('COUNT(*) as total FROM resources') ||
     normalized.includes('COUNT(DISTINCT r.id) as total FROM resources')
   ) {
-    const userId = params[0];
+    let userRes = inMemoryStore.resources.filter((r) => r.status === 'active');
 
-    const userRes = inMemoryStore.resources.filter(
-      (r) => r.user_id === userId && r.status === 'active'
-    );
+    if (normalized.includes('user_id =') || normalized.includes('r.user_id =')) {
+      const userParam = params.find(
+        (p) => typeof p === 'string' && inMemoryStore.users.some((u) => u.id === p)
+      );
+      if (userParam) {
+        userRes = userRes.filter((r) => r.user_id === userParam);
+      }
+    }
 
     return {
       rows: [{ total: userRes.length }],
@@ -468,7 +530,7 @@ function executeFallbackQuery(text, params) {
   }
 
   // Dashboard: Total resources
-  if (normalized.includes('COUNT(*) as count FROM resources')) {
+  if (/COUNT\(\*\)\s+AS\s+count\s+FROM\s+resources/i.test(normalized)) {
     const userId = params[0];
 
     const count = inMemoryStore.resources.filter(
@@ -483,9 +545,8 @@ function executeFallbackQuery(text, params) {
 
   // Dashboard: Total documents
   if (
-    normalized.includes(
-      'resource_files rf ON rf.resource_id = r.id'
-    )
+    normalized.includes('COUNT(DISTINCT r.id)') &&
+    normalized.includes('resource_files rf ON rf.resource_id = r.id')
   ) {
     const userId = params[0];
 
@@ -508,9 +569,8 @@ function executeFallbackQuery(text, params) {
 
   // Dashboard: Total links
   if (
-    normalized.includes(
-      'resource_links rl ON rl.resource_id = r.id'
-    )
+    normalized.includes('COUNT(DISTINCT r.id)') &&
+    normalized.includes('resource_links rl ON rl.resource_id = r.id')
   ) {
     const userId = params[0];
 
@@ -532,7 +592,7 @@ function executeFallbackQuery(text, params) {
   }
 
   // Dashboard: Total notes
-  if (normalized.includes('COUNT(*) as count FROM notes')) {
+  if (/COUNT\(\*\)\s+AS\s+count\s+FROM\s+notes/i.test(normalized)) {
     const userId = params[0];
 
     const count = inMemoryStore.notes.filter(
@@ -545,22 +605,21 @@ function executeFallbackQuery(text, params) {
     };
   }
 
-  // Single Resource
+  // Single Resource (by ID, with optional user_id)
   if (
-    normalized.includes(
-      'FROM resources WHERE id = $1 AND user_id = $2'
-    ) ||
-    (
-      normalized.includes('FROM resources r') &&
-      normalized.includes('WHERE r.id = $1 AND r.user_id = $2')
-    )
+    normalized.includes('FROM resources') &&
+    (normalized.includes('WHERE r.id = $1') ||
+      normalized.includes('WHERE id = $1') ||
+      normalized.includes('WHERE r.id=$1') ||
+      normalized.includes('WHERE id=$1') ||
+      normalized.includes('WHERE r.id = $1 AND r.user_id = $2') ||
+      normalized.includes('WHERE id = $1 AND user_id = $2'))
   ) {
-    const [resId, userId] = params;
+    const resId = params[0];
+    const userId = params[1];
 
     const r = inMemoryStore.resources.find(
-      (item) =>
-        item.id === resId &&
-        item.user_id === userId
+      (item) => item.id === resId && (!userId || item.user_id === userId)
     );
 
     if (!r) {
@@ -607,13 +666,16 @@ function executeFallbackQuery(text, params) {
 
   // Resources List
   if (normalized.includes('FROM resources r')) {
-    const userId = params[0];
+    let list = inMemoryStore.resources.filter((r) => r.status === 'active');
 
-    let list = inMemoryStore.resources.filter(
-      (r) =>
-        r.user_id === userId &&
-        r.status === 'active'
-    );
+    if (normalized.includes('user_id =') || normalized.includes('r.user_id =')) {
+      const userParam = params.find(
+        (p) => typeof p === 'string' && inMemoryStore.users.some((u) => u.id === p)
+      );
+      if (userParam) {
+        list = list.filter((r) => r.user_id === userParam);
+      }
+    }
 
     const typeParam = params.find(
       (p) =>
@@ -983,6 +1045,7 @@ module.exports = {
   query,
   connect,
   initDatabase,
+  closeDatabase,
   checkDatabaseHealth,
   getDbMode: () =>
     hyperdriveContext.getStore()

@@ -1,114 +1,239 @@
+const test = require('node:test');
+const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
+const { startServer, stopServer } = require('../src/server');
 
-const BASE_URL = 'http://localhost:5000/api/v1';
+test('Complete 16-Step KnowledgeHub E2E Journey (Automated Lifecycle, Pure Session Cookies)', async () => {
+  // 1. Start ephemeral backend server on a dynamic port
+  const server = await startServer(0);
+  const port = server.address().port;
+  const baseUrl = `http://127.0.0.1:${port}/api/v1`;
 
-async function request(endpoint, options = {}) {
-  const url = `${BASE_URL}${endpoint}`;
-  const res = await fetch(url, options);
-  const json = await res.json().catch(() => ({}));
-  return { status: res.status, ok: res.ok, data: json };
-}
+  let cookieJar = '';
+  const testFilePath = path.join(__dirname, `test_scratch_${Date.now()}.md`);
 
-async function runJourney() {
-  console.log('--- STARTING KNOWLEDGEHUB COMPLETE E2E VERIFICATION ---');
+  function updateCookies(res) {
+    const setCookie = res.headers.get('set-cookie');
+    if (setCookie) {
+      cookieJar = setCookie.split(';')[0];
+    }
+  }
 
-  // 1. Health Check
-  const health = await request('/health');
-  console.log('1. Health check status:', health.status, 'Service:', health.data.service);
+  async function request(endpoint, options = {}) {
+    const headers = { ...(options.headers || {}) };
+    if (cookieJar) {
+      headers['Cookie'] = cookieJar;
+    }
 
-  // 2. Register
-  const testUser = {
-    name: 'Dr. Elena Rostova',
-    email: `elena_${Date.now()}@knowledgehub.io`,
-    password: 'password123',
-  };
-  const reg = await request('/auth/register', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(testUser),
-  });
-  console.log('2. Registration:', reg.status, 'User:', reg.data.data?.user?.name);
-  const token = reg.data.data.token;
-  const authHeaders = { Authorization: `Bearer ${token}` };
+    const res = await fetch(`${baseUrl}${endpoint}`, {
+      ...options,
+      headers,
+    });
 
-  // 3. Initial Dashboard Summary
-  const initialSum = await request('/dashboard/summary', { headers: authHeaders });
-  console.log('3. Initial Dashboard Summary:', initialSum.data.data);
+    updateCookies(res);
+    const json = await res.json().catch(() => ({}));
+    return { status: res.status, ok: res.ok, data: json, headers: res.headers };
+  }
 
-  // 4. Save Learning Link (YouTube)
-  const linkRes = await request('/resources/link', {
-    method: 'POST',
-    headers: { ...authHeaders, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      title: 'MIT 18.06 Linear Algebra Lecture 1',
-      url: 'https://www.youtube.com/watch?v=7UJ4CFRGd-U',
-      description: 'The geometry of linear equations and column vectors',
-      subject: 'Linear Algebra',
-    }),
-  });
-  console.log('4. Saved Link Resource:', linkRes.status, 'Title:', linkRes.data.data?.resource?.title);
-  const linkResourceId = linkRes.data.data.resource.id;
+  try {
+    // Wait for health endpoint readiness (with retry timeout)
+    const startTime = Date.now();
+    let isReady = false;
+    let healthData = null;
 
-  // 5. Add Personal Note to Link Resource
-  const noteRes = await request('/notes', {
-    method: 'POST',
-    headers: { ...authHeaders, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      resource_id: linkResourceId,
-      title: 'Key Takeaway',
-      content: 'Matrix-vector product is a linear combination of the columns of the matrix.',
-    }),
-  });
-  console.log('5. Personal Note Created:', noteRes.status, 'Title:', noteRes.data.data?.note?.title);
+    while (Date.now() - startTime < 8000) {
+      try {
+        const healthCheck = await request('/health');
+        if (healthCheck.status === 200) {
+          isReady = true;
+          healthData = healthCheck.data;
+          break;
+        }
+      } catch {
+        // Wait 100ms before next retry
+        await new Promise((r) => setTimeout(r, 100));
+      }
+    }
 
-  // 6. Upload a Markdown document file
-  const testFilePath = path.join(__dirname, 'test_notes.md');
-  fs.writeFileSync(testFilePath, '# Quantum Computing Fundamentals\n\nQubits, superposition, and entanglement principles.');
+    // Step 1: Health Check
+    assert.strictEqual(isReady, true, 'Server health check timed out');
+    assert.strictEqual(healthData.service, 'KnowledgeHub API');
+    console.log('✔ Step 1: Health Check verified.');
 
-  // Create multipart boundary manually with Node native fetch or FormData
-  const formData = new FormData();
-  const fileBlob = new Blob([fs.readFileSync(testFilePath)], { type: 'text/markdown' });
-  formData.append('file', fileBlob, 'quantum_computing.md');
-  formData.append('title', 'Quantum Computing Fundamentals');
-  formData.append('description', 'Comprehensive lecture notes on qubit operations');
-  formData.append('subject', 'Physics & CS');
+    // Step 2: User Registration
+    const timestamp = Date.now();
+    const testUser = {
+      name: 'Dr. Elena Rostova',
+      email: `elena_${timestamp}@knowledgehub.io`,
+      password: 'password123',
+    };
 
-  const uploadRes = await request('/resources/upload', {
-    method: 'POST',
-    headers: authHeaders,
-    body: formData,
-  });
-  console.log('6. Uploaded Document:', uploadRes.status, 'Original Name:', uploadRes.data.data?.resource?.file?.original_name);
-  const docResourceId = uploadRes.data.data.resource.id;
+    const reg = await request('/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(testUser),
+    });
 
-  // Clean up scratch file
-  if (fs.existsSync(testFilePath)) fs.unlinkSync(testFilePath);
+    assert.strictEqual(reg.status, 201, `Registration failed: ${JSON.stringify(reg.data)}`);
+    assert.strictEqual(reg.data.success, true);
+    assert.ok(cookieJar, 'Session cookie must be established on registration');
+    const registeredUserId = reg.data.data.user.id;
+    console.log('✔ Step 2: User Registration verified.');
 
-  // 7. Verify Library Listing with Filters and Sorting
-  const libRes = await request('/resources?sort=newest', { headers: authHeaders });
-  console.log('7. Library Listing total:', libRes.data.data?.pagination?.total, 'Items returned:', libRes.data.data?.resources?.length);
+    // Step 3: User Login
+    const login = await request('/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: testUser.email,
+        password: testUser.password,
+      }),
+    });
 
-  // 8. Search query
-  const searchRes = await request('/search?q=Linear', { headers: authHeaders });
-  console.log('8. Search Results for "Linear":', searchRes.data.data?.results?.length, 'Found title:', searchRes.data.data?.results[0]?.title);
+    assert.strictEqual(login.status, 200, `Login failed: ${JSON.stringify(login.data)}`);
+    assert.strictEqual(login.data.success, true);
+    assert.strictEqual(login.data.data.user.email, testUser.email.toLowerCase());
+    console.log('✔ Step 3: User Login verified.');
 
-  // 9. Resource Details with Note verification
-  const details = await request(`/resources/${linkResourceId}`, { headers: authHeaders });
-  console.log('9. Resource Details note count:', details.data.data?.resource?.notes?.length);
+    // Step 4: Session Authentication (GET /auth/me)
+    const me = await request('/auth/me');
+    assert.strictEqual(me.status, 200, 'Session authentication failed');
+    assert.strictEqual(me.data.data.user.id, registeredUserId);
+    console.log('✔ Step 4: Session Authentication verified.');
 
-  // 10. Updated Dashboard Summary
-  const updatedSum = await request('/dashboard/summary', { headers: authHeaders });
-  console.log('10. Updated Dashboard Summary:', updatedSum.data.data);
+    // Step 5: Dashboard Summary (Initial)
+    const initSummary = await request('/dashboard/summary');
+    assert.strictEqual(initSummary.status, 200);
+    assert.strictEqual(initSummary.data.success, true);
+    console.log('✔ Step 5: Dashboard Summary verified.');
 
-  // 11. Recent Activity
-  const recent = await request('/dashboard/recent', { headers: authHeaders });
-  console.log('11. Recently Added count:', recent.data.data?.recentlyAdded?.length, 'Recently Accessed count:', recent.data.data?.recentlyAccessed?.length);
+    // Step 6: Save a Learning Link
+    const linkRes = await request('/resources/link', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: 'MIT 18.06 Linear Algebra Lecture 1',
+        url: 'https://www.youtube.com/watch?v=7UJ4CFRGd-U',
+        description: 'The geometry of linear equations and column vectors',
+        subject: 'Linear Algebra',
+      }),
+    });
 
-  console.log('\n--- ALL E2E VERIFICATION STEPS PASSED SUCCESSFULLY! ---');
-}
+    assert.strictEqual(linkRes.status, 201, `Create link failed: ${JSON.stringify(linkRes.data)}`);
+    assert.strictEqual(linkRes.data.success, true);
+    const linkResourceId = linkRes.data.data.resource.id;
+    console.log('✔ Step 6: Save Learning Link verified.');
 
-runJourney().catch((err) => {
-  console.error('E2E verification error:', err);
-  process.exit(1);
+    // Step 7: Create a Personal Note
+    const noteRes = await request('/notes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        resource_id: linkResourceId,
+        title: 'Key Takeaway on Vector Spaces',
+        content: 'Matrix-vector product is a linear combination of the columns of the matrix.',
+      }),
+    });
+
+    assert.strictEqual(noteRes.status, 201, `Create note failed: ${JSON.stringify(noteRes.data)}`);
+    assert.strictEqual(noteRes.data.success, true);
+    const noteId = noteRes.data.data.note.id;
+    console.log('✔ Step 7: Create Personal Note verified.');
+
+    // Step 8: Upload a Markdown Document
+    fs.writeFileSync(
+      testFilePath,
+      '# Quantum Computing Fundamentals\n\nQubits, superposition, and entanglement principles.'
+    );
+
+    const formData = new FormData();
+    const fileBlob = new Blob([fs.readFileSync(testFilePath)], { type: 'text/markdown' });
+    formData.append('file', fileBlob, 'quantum_computing.md');
+    formData.append('title', 'Quantum Computing Fundamentals');
+    formData.append('description', 'Comprehensive lecture notes on qubit operations');
+    formData.append('subject', 'Physics & CS');
+
+    const uploadRes = await request('/resources/upload', {
+      method: 'POST',
+      body: formData,
+    });
+
+    assert.strictEqual(uploadRes.status, 201, `Upload failed: ${JSON.stringify(uploadRes.data)}`);
+    assert.strictEqual(uploadRes.data.success, true);
+    const docResourceId = uploadRes.data.data.resource.id;
+    console.log('✔ Step 8: Upload Markdown Document verified.');
+
+    // Step 9: Verify Resource Listing
+    const listRes = await request('/resources?sort=newest');
+    assert.strictEqual(listRes.status, 200);
+    assert.strictEqual(listRes.data.success, true);
+    assert.ok(listRes.data.data.resources.length >= 2, 'Should list both uploaded and link resources');
+    console.log('✔ Step 9: Verify Resource Listing verified.');
+
+    // Step 10: Search Resources
+    const searchRes = await request('/search?q=Linear');
+    assert.strictEqual(searchRes.status, 200);
+    assert.strictEqual(searchRes.data.success, true);
+    assert.ok(searchRes.data.data.results.length >= 1, 'Search query should find Linear resource');
+    console.log('✔ Step 10: Search Resources verified.');
+
+    // Step 11: Open Resource Details
+    const detailsRes = await request(`/resources/${linkResourceId}`);
+    assert.strictEqual(detailsRes.status, 200);
+    assert.strictEqual(detailsRes.data.success, true);
+    assert.strictEqual(detailsRes.data.data.resource.id, linkResourceId);
+    console.log('✔ Step 11: Open Resource Details verified.');
+
+    // Step 12: Verify Associated Notes
+    const notesRes = await request(`/notes?resource_id=${linkResourceId}`);
+    assert.strictEqual(notesRes.status, 200);
+    assert.strictEqual(notesRes.data.success, true);
+    assert.ok(notesRes.data.data.notes.some((n) => n.id === noteId), 'Note should be associated with resource');
+    console.log('✔ Step 12: Verify Associated Notes verified.');
+
+    // Step 13: Verify Dashboard Counts
+    const updatedSum = await request('/dashboard/summary');
+    assert.strictEqual(updatedSum.status, 200);
+    assert.strictEqual(updatedSum.data.success, true);
+    assert.ok(updatedSum.data.data.totalResources >= 2);
+    assert.ok(updatedSum.data.data.totalLinks >= 1);
+    assert.ok(updatedSum.data.data.totalDocuments >= 1);
+    assert.ok(updatedSum.data.data.totalNotes >= 1);
+    console.log('✔ Step 13: Verify Dashboard Counts verified.');
+
+    // Step 14: Verify Recent Activity
+    const recentRes = await request('/dashboard/recent');
+    assert.strictEqual(recentRes.status, 200);
+    assert.strictEqual(recentRes.data.success, true);
+    assert.ok(recentRes.data.data.recentlyAdded.length >= 2);
+    console.log('✔ Step 14: Verify Recent Activity verified.');
+
+    // Step 15: Logout
+    const logoutRes = await request('/auth/logout', {
+      method: 'POST',
+    });
+    assert.strictEqual(logoutRes.status, 200);
+    assert.strictEqual(logoutRes.data.success, true);
+    console.log('✔ Step 15: Logout verified.');
+
+    // Step 16: Verify Authenticated Routes Reject Logged-Out Session
+    const rejectedRes = await request('/auth/me');
+    assert.strictEqual(rejectedRes.status, 401, 'Logged out session must be rejected with 401');
+    console.log('✔ Step 16: Rejection of Logged-out Session verified.');
+
+    console.log('\n======================================================');
+    console.log('🎉 ALL 16 STEPS OF THE E2E JOURNEY PASSED SUCCESSFULLY');
+    console.log('======================================================\n');
+  } finally {
+    // Clean up temporary files
+    if (fs.existsSync(testFilePath)) {
+      try {
+        fs.unlinkSync(testFilePath);
+      } catch {}
+    }
+
+    // Stop server and close database connections
+    await stopServer(server);
+  }
 });

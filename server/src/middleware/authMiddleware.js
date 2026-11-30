@@ -1,8 +1,28 @@
   const db = require('../config/db');
+  const jwt = require('jsonwebtoken');
+
+  const JWT_SECRET =
+    process.env.JWT_SECRET || 'knowledgehub_jwt_secret_token_key_2026';
 
   async function authenticate(req, res, next) {
     try {
-      const userId = req.session?.userId;
+      let userId = req.session?.userId;
+
+      // Fallback to JWT Authorization Bearer header if session is not present
+      if (!userId && req.headers.authorization) {
+        const authHeader = req.headers.authorization;
+        if (authHeader.startsWith('Bearer ')) {
+          const token = authHeader.substring(7).trim();
+          try {
+            const decoded = jwt.verify(token, JWT_SECRET);
+            if (decoded && decoded.id) {
+              userId = decoded.id;
+            }
+          } catch {
+            // Invalid or expired JWT token
+          }
+        }
+      }
 
       if (!userId) {
         return res.status(401).json({
@@ -19,7 +39,9 @@
       );
 
       if (userRes.rows.length === 0) {
-        req.session.destroy(() => { });
+        if (req.session) {
+          req.session.destroy(() => { });
+        }
 
         return res.status(401).json({
           success: false,

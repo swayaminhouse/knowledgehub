@@ -78,6 +78,7 @@ export function AuthProvider({ children }) {
     setUser(res.data.user);
     return res.data.user;
   };
+
   const logout = async () => {
     try {
       await authService.logout();

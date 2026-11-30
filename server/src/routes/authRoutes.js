@@ -23,6 +23,8 @@ router.post('/login', authLimiter, authController.login);
 
 router.post('/logout', authController.logout);
 
+router.post('/refresh', authenticate, authController.refreshToken);
+
 router.get('/me', authenticate, authController.getMe);
 
 router.patch('/change-password', authenticate, authController.changePassword);

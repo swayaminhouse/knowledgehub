@@ -1,6 +1,22 @@
 const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
 
 const db = require('../config/db');
+
+const JWT_SECRET =
+  process.env.JWT_SECRET || 'knowledgehub_jwt_secret_token_key_2026';
+
+function generateToken(user) {
+  return jwt.sign(
+    {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+    },
+    JWT_SECRET,
+    { expiresIn: '7d' }
+  );
+}
 
 const {
   registerSchema,
@@ -61,6 +77,7 @@ async function createAccount(req, res, role) {
   const user = insertResult.rows[0];
 
   await startSession(req, user.id);
+  const token = generateToken(user);
 
   return res.status(201).json({
     success: true,
@@ -73,6 +90,7 @@ async function createAccount(req, res, role) {
         role: user.role,
         createdAt: user.created_at,
       },
+      token,
     },
   });
 }
@@ -151,6 +169,7 @@ async function login(req, res, next) {
     }
 
     await startSession(req, user.id);
+    const token = generateToken(user);
 
     return res.status(200).json({
       success: true,
@@ -163,6 +182,7 @@ async function login(req, res, next) {
           role: user.role,
           createdAt: user.created_at,
         },
+        token,
       },
     });
   } catch (error) {
@@ -171,7 +191,15 @@ async function login(req, res, next) {
 }
 
 function logout(req, res, next) {
+  const isSecure = process.env.COOKIE_SECURE === 'true';
+  const clearCookieOptions = {
+    httpOnly: true,
+    secure: isSecure,
+    sameSite: isSecure ? 'none' : 'lax',
+  };
+
   if (!req.session) {
+    res.clearCookie('knowledgehub.sid', clearCookieOptions);
     return res.status(200).json({
       success: true,
       message: 'Logged out successfully.',
@@ -183,16 +211,24 @@ function logout(req, res, next) {
       return next(error);
     }
 
-    res.clearCookie('knowledgehub.sid', {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-    });
+    res.clearCookie('knowledgehub.sid', clearCookieOptions);
 
     return res.status(200).json({
       success: true,
       message: 'Logged out successfully.',
     });
+  });
+}
+
+function refreshToken(req, res) {
+  const token = generateToken(req.user);
+  return res.status(200).json({
+    success: true,
+    message: 'Token refreshed successfully.',
+    data: {
+      user: req.user,
+      token,
+    },
   });
 }
 
@@ -256,6 +292,7 @@ module.exports = {
   registerAdmin,
   login,
   logout,
+  refreshToken,
   getMe,
   changePassword,
 };

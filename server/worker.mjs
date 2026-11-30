@@ -1,12 +1,15 @@
-
-import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { httpServerHandler } from 'cloudflare:node';
 
-const require = createRequire(import.meta.url);
+import appModule from './src/app.js';
+import dbModule from './src/config/db.js';
+import storageModule from './src/services/storageService.js';
+
+const app = appModule.default || appModule;
+const db = dbModule.default || dbModule;
+const storage = storageModule.default || storageModule;
 
 let handler = null;
-let db = null;
 
 export default {
   async fetch(request, env, ctx) {
@@ -19,15 +22,12 @@ export default {
         throw new Error('HYPERDRIVE binding is missing.');
       }
 
-      // Initialize the Express application after receiving Worker secrets.
+      process.env.SESSION_SECRET = env.SESSION_SECRET;
+      process.env.JWT_SECRET = env.JWT_SECRET || env.SESSION_SECRET;
+      process.env.COOKIE_SECURE = env.COOKIE_SECURE || 'true';
+      if (env.CLIENT_URL) process.env.CLIENT_URL = env.CLIENT_URL;
+
       if (!handler) {
-        process.env.SESSION_SECRET = env.SESSION_SECRET;
-        process.env.COOKIE_SECURE = 'true';
-        process.env.CLIENT_URL = 'https://knowledgemanagement.pages.dev';
-
-        const app = require('./src/app.js');
-        db = require('./src/config/db.js');
-
         const server = createServer((req, res) => {
           app(req, res);
         });
@@ -35,10 +35,16 @@ export default {
         handler = httpServerHandler(server);
       }
 
-      return await db.runWithHyperdrive(
-        env.HYPERDRIVE.connectionString,
-        () => handler(request, env, ctx)
-      );
+      const runWithDb = () =>
+        db.runWithHyperdrive(env.HYPERDRIVE.connectionString, () =>
+          handler(request, env, ctx)
+        );
+
+      if (env.STORAGE_BUCKET && storage.runWithStorage) {
+        return await storage.runWithStorage(env.STORAGE_BUCKET, runWithDb);
+      }
+
+      return await runWithDb();
     } catch (error) {
       console.error('KnowledgeHub Worker error:', error);
 

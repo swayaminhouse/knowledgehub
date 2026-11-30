@@ -1,14 +1,17 @@
 const multer = require('multer');
 const path = require('path');
-const os = require('os');
 
 const maxFileSizeMB = parseInt(process.env.MAX_FILE_SIZE_MB || '50', 10);
 const maxBytes = maxFileSizeMB * 1024 * 1024;
 
-// Only supported file extensions
+// Supported file extensions
 const allowedExtensions = [
-  // PDF
+  // Documents & Markdown
   '.pdf',
+  '.md',
+  '.markdown',
+  '.txt',
+  '.csv',
 
   // Images
   '.jpg',
@@ -16,29 +19,12 @@ const allowedExtensions = [
   '.png',
   '.webp',
   '.gif',
-
-  // Text and CSV
-  '.txt',
-  '.csv',
 ];
 
-// Use temporary directory for uploads
-const tempStorage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, os.tmpdir());
-  },
+// Memory storage is compatible with both local Node.js and Cloudflare Workers
+const memoryStorage = multer.memoryStorage();
 
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase();
-
-    cb(
-      null,
-      `kh_upload_${Date.now()}_${Math.random().toString(36).substring(7)}${ext}`
-    );
-  },
-});
-
-// Reject every file type that is not supported
+// Reject unsupported file types
 function fileFilter(req, file, cb) {
   const ext = path.extname(file.originalname).toLowerCase();
 
@@ -48,14 +34,14 @@ function fileFilter(req, file, cb) {
 
   return cb(
     new Error(
-      `Unsupported file type: ${ext || 'unknown'}. Only PDF, images, TXT, and CSV files are allowed.`
+      `Unsupported file type: ${ext || 'unknown'}. Allowed types: PDF, Markdown, TXT, CSV, and images.`
     ),
     false
   );
 }
 
 const upload = multer({
-  storage: tempStorage,
+  storage: memoryStorage,
   limits: {
     fileSize: maxBytes,
   },
@@ -70,7 +56,13 @@ function detectResourceType(mimeType, filename) {
     return 'image';
   }
 
-  if (ext === '.pdf' || ext === '.txt' || ext === '.csv') {
+  if (
+    ext === '.pdf' ||
+    ext === '.txt' ||
+    ext === '.csv' ||
+    ext === '.md' ||
+    ext === '.markdown'
+  ) {
     return 'document';
   }
 
@@ -81,4 +73,5 @@ module.exports = {
   upload,
   detectResourceType,
   maxFileSizeMB,
+  allowedExtensions,
 };

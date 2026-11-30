@@ -14,19 +14,34 @@ const app = express();
 app.set('trust proxy', 1);
 
 // CORS configuration
-const allowedOrigins = [
-  process.env.CLIENT_URL || 'http://localhost:5179',
+const configuredOrigins = (process.env.CLIENT_URL || '')
+  .split(',')
+  .map((url) => url.trim().replace(/\/$/, ''))
+  .filter(Boolean);
+
+const defaultOrigins = [
   'http://localhost:5179',
+  'http://localhost:5173',
   'http://localhost:3000',
   'http://127.0.0.1:5179',
-  'http://192.168.1.73:5179',
+  'http://127.0.0.1:5173',
   'https://knowledgemanagement.pages.dev',
 ];
+
+const allowedOrigins = Array.from(
+  new Set([...configuredOrigins, ...defaultOrigins])
+);
+
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (such as curl or server-to-server requests)
-      if (!origin || allowedOrigins.includes(origin)) {
+      // Allow requests with no origin (such as curl, mobile apps, or server-to-server requests)
+      if (!origin) {
+        return callback(null, true);
+      }
+
+      const normalizedOrigin = origin.replace(/\/$/, '');
+      if (allowedOrigins.includes(normalizedOrigin)) {
         return callback(null, true);
       }
 
@@ -38,12 +53,16 @@ app.use(
   })
 );
 
-app.use(morgan('dev'));
+if (process.env.NODE_ENV !== 'test') {
+  app.use(morgan('dev'));
+}
 
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Session configuration
+const isSecure = process.env.COOKIE_SECURE === 'true';
+
 app.use(
   session({
     store: new PgSession({
@@ -51,13 +70,13 @@ app.use(
       createTableIfMissing: false,
     }),
     name: 'knowledgehub.sid',
-    secret: process.env.SESSION_SECRET,
+    secret: process.env.SESSION_SECRET || 'knowledgehub_secret_default',
     resave: false,
     saveUninitialized: false,
     cookie: {
       httpOnly: true,
-      secure: process.env.COOKIE_SECURE === 'true',
-      sameSite: 'none',
+      secure: isSecure,
+      sameSite: isSecure ? 'none' : 'lax',
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
     },
   })

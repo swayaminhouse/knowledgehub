@@ -595,9 +595,9 @@ async function getResourceFile(req, res, next) {
     }
 
     const fileInfo = fileRes.rows[0];
-    const filePath = await storageService.getFilePath(fileInfo.storage_key);
+    const fileStreamData = await storageService.getFileStream(fileInfo.storage_key);
 
-    if (!filePath || !fs.existsSync(filePath)) {
+    if (!fileStreamData) {
       return res.status(404).json({
         success: false,
         message: 'Physical file not found on server storage.',
@@ -610,19 +610,21 @@ async function getResourceFile(req, res, next) {
       [id]
     );
 
-    if (download) {
-      return res.download(filePath, fileInfo.original_name);
-    }
-
-    // Inline preview
-    res.setHeader('Content-Type', fileInfo.mime_type || 'application/octet-stream');
+    const disposition = download ? 'attachment' : 'inline';
+    res.setHeader(
+      'Content-Type',
+      fileInfo.mime_type || fileStreamData.mimeType || 'application/octet-stream'
+    );
     res.setHeader(
       'Content-Disposition',
-      `inline; filename="${encodeURIComponent(fileInfo.original_name)}"`
+      `${disposition}; filename="${encodeURIComponent(fileInfo.original_name)}"`
     );
 
-    const fileStream = fs.createReadStream(filePath);
-    return fileStream.pipe(res);
+    if (download && fileStreamData.filePath) {
+      return res.download(fileStreamData.filePath, fileInfo.original_name);
+    }
+
+    return fileStreamData.stream.pipe(res);
   } catch (error) {
     next(error);
   }
