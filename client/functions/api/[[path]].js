@@ -3,10 +3,16 @@ export async function onRequest(context) {
   const targetUrl = `https://knowledgehub-api.swayamteam.workers.dev${url.pathname}${url.search}`;
 
   const hasBody = !['GET', 'HEAD'].includes(context.request.method.toUpperCase());
+  const headers = new Headers(context.request.headers);
+
+  // Set host for upstream worker
+  headers.set('host', 'knowledgehub-api.swayamteam.workers.dev');
+  headers.set('x-forwarded-host', url.host);
+  headers.set('x-forwarded-proto', url.protocol.replace(':', ''));
 
   const init = {
     method: context.request.method,
-    headers: context.request.headers,
+    headers,
     redirect: 'manual',
   };
 
@@ -15,6 +21,12 @@ export async function onRequest(context) {
     init.duplex = 'half';
   }
 
-  const proxyRequest = new Request(targetUrl, init);
-  return await fetch(proxyRequest);
+  const response = await fetch(targetUrl, init);
+
+  const newHeaders = new Headers(response.headers);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: newHeaders,
+  });
 }

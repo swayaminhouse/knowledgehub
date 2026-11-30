@@ -10,8 +10,8 @@ const app = appModule.default || appModule;
 const db = dbModule.default || dbModule;
 const storage = storageModule.default || storageModule;
 
-// Wrap every request with Hyperdrive and R2 storage contexts in Express
-app.use((req, res, next) => {
+// Wrap every request with Hyperdrive and R2 storage contexts BEFORE Express routes execute
+const server = createServer((req, res) => {
   try {
     const sessionSecret =
       env.SESSION_SECRET || 'knowledgehub_super_secret_session_key_2026';
@@ -20,23 +20,24 @@ app.use((req, res, next) => {
     process.env.COOKIE_SECURE = env.COOKIE_SECURE || 'true';
     if (env.CLIENT_URL) process.env.CLIENT_URL = env.CLIENT_URL;
 
-    const runPipeline = () => {
+    const runExpress = () => {
       if (env.STORAGE_BUCKET && storage.runWithStorage) {
-        return storage.runWithStorage(env.STORAGE_BUCKET, next);
+        return storage.runWithStorage(env.STORAGE_BUCKET, () => app(req, res));
       }
-      return next();
+      return app(req, res);
     };
 
     if (env.HYPERDRIVE?.connectionString) {
-      return db.runWithHyperdrive(env.HYPERDRIVE.connectionString, runPipeline);
+      return db.runWithHyperdrive(env.HYPERDRIVE.connectionString, runExpress);
     }
 
-    return runPipeline();
+    return runExpress();
   } catch (err) {
-    return next(err);
+    console.error('[Worker Server Error]', err);
+    res.statusCode = 500;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ success: false, message: err.message || 'Internal Server Error' }));
   }
 });
-
-const server = createServer(app);
 
 export default httpServerHandler(server);

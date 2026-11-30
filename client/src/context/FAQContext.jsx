@@ -61,8 +61,10 @@ export function FAQProvider({ children }) {
   };
 
   useEffect(() => {
-    refreshProblems();
-  }, []);
+    if (user) {
+      refreshProblems();
+    }
+  }, [user]);
 
   useEffect(() => {
     try {

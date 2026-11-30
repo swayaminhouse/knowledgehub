@@ -58,6 +58,82 @@ function getHyperdriveConnectionString() {
   return connectionString;
 }
 
+let hyperdriveSchemaEnsured = false;
+
+async function ensureHyperdriveSchema(client) {
+  if (hyperdriveSchemaEnsured) return;
+  hyperdriveSchemaEnsured = true;
+
+  try {
+    await client.query(`
+      CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+
+      CREATE TABLE IF NOT EXISTS users (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        name VARCHAR(150) NOT NULL,
+        email VARCHAR(255) UNIQUE NOT NULL,
+        password_hash TEXT NOT NULL,
+        role VARCHAR(20) NOT NULL DEFAULT 'user',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(20) NOT NULL DEFAULT 'user';
+
+      CREATE TABLE IF NOT EXISTS "session" (
+        "sid" VARCHAR NOT NULL PRIMARY KEY,
+        "sess" JSON NOT NULL,
+        "expire" TIMESTAMPTZ NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS "idx_session_expire" ON "session"("expire");
+
+      CREATE TABLE IF NOT EXISTS resources (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        title VARCHAR(255) NOT NULL,
+        description TEXT,
+        resource_type VARCHAR(30) NOT NULL CHECK (resource_type IN ('document', 'video', 'website', 'image', 'audio', 'note', 'other')),
+        subject VARCHAR(150),
+        status VARCHAR(20) NOT NULL DEFAULT 'active',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        last_accessed_at TIMESTAMPTZ
+      );
+
+      CREATE TABLE IF NOT EXISTS resource_files (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        resource_id UUID NOT NULL REFERENCES resources(id) ON DELETE CASCADE,
+        original_name VARCHAR(255) NOT NULL,
+        storage_key TEXT NOT NULL,
+        mime_type VARCHAR(150),
+        file_size BIGINT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+
+      CREATE TABLE IF NOT EXISTS resource_links (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        resource_id UUID NOT NULL REFERENCES resources(id) ON DELETE CASCADE,
+        url TEXT NOT NULL,
+        provider VARCHAR(50),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+
+      CREATE TABLE IF NOT EXISTS notes (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        resource_id UUID NOT NULL REFERENCES resources(id) ON DELETE CASCADE,
+        title VARCHAR(255),
+        content TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+  } catch (err) {
+    console.error('[DB] Hyperdrive schema check error:', err.message);
+  }
+}
+
 async function withHyperdriveClient(callback) {
   const client = new Client({
     connectionString: getHyperdriveConnectionString(),
@@ -66,6 +142,7 @@ async function withHyperdriveClient(callback) {
   await client.connect();
 
   try {
+    await ensureHyperdriveSchema(client);
     return await callback(client);
   } finally {
     await client.end();
