@@ -148,6 +148,8 @@ async function login(req, res, next) {
       [email]
     );
 
+    console.log('[LOGIN DEBUG] User found:', result.rows.length > 0);
+
     if (result.rows.length === 0) {
       return res.status(401).json({
         success: false,
@@ -160,6 +162,13 @@ async function login(req, res, next) {
     const isPasswordValid = await bcrypt.compare(
       password,
       user.password_hash
+    );
+    console.log('[LOGIN DEBUG] Password matched:', isPasswordValid);
+    console.log(
+      '[LOGIN DEBUG] Hash format:',
+      user.password_hash?.substring(0, 7),
+      'Length:',
+      user.password_hash?.length
     );
 
     if (!isPasswordValid) {
