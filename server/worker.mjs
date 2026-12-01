@@ -18,7 +18,6 @@ if (env.JWT_SECRET) {
   if (env.CLIENT_URL) {
     process.env.CLIENT_URL = env.CLIENT_URL;
   }
-<<<<<<< HEAD
   if (env.AWS_ENDPOINT_URL_S3) {
     process.env.AWS_ENDPOINT_URL_S3 = env.AWS_ENDPOINT_URL_S3;
   }
@@ -34,8 +33,6 @@ if (env.JWT_SECRET) {
   if (env.AWS_S3_BUCKET) {
     process.env.AWS_S3_BUCKET = env.AWS_S3_BUCKET;
   }
-=======
->>>>>>> origin/main
 
   app(req, res);
 });

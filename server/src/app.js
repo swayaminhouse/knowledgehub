@@ -1,7 +1,4 @@
-<<<<<<< HEAD
 require('dotenv').config();
-=======
->>>>>>> origin/main
 const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
@@ -14,11 +11,6 @@ const { errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
 
-<<<<<<< HEAD
-=======
-require('dotenv').config();
-
->>>>>>> origin/main
 // Trust reverse proxy (Nginx / Cloudflare)
 app.set('trust proxy', true);
 

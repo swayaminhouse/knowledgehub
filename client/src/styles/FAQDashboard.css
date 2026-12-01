@@ -14,30 +14,19 @@
 
 /* Hero Action Banner */
 .faq-hero-card {
-<<<<<<< HEAD
   background: var(--gradient-hero);
   border-radius: var(--radius-lg);
   padding: 28px 32px;
-=======
-  background: var(--gradient-primary);
-  border-radius: var(--radius-lg);
-  padding: 20px 26px;
->>>>>>> origin/main
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-<<<<<<< HEAD
   box-shadow: var(--shadow-lg);
-=======
-  box-shadow: var(--shadow-md);
->>>>>>> origin/main
   position: relative;
   overflow: hidden;
 }
 
-<<<<<<< HEAD
 .faq-hero-card::before {
   content: '';
   position: absolute;
@@ -53,17 +42,12 @@
   max-width: 600px;
   position: relative;
   z-index: 2;
-=======
-.faq-hero-content {
-  max-width: 600px;
->>>>>>> origin/main
 }
 
 .faq-hero-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-<<<<<<< HEAD
   font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -79,71 +63,34 @@
 .faq-hero-pill svg {
   color: var(--accent) !important;
   stroke: var(--accent) !important;
-=======
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  padding: 3px 10px;
-  background: rgba(255, 255, 255, 0.18);
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: var(--radius-full);
-  margin-bottom: 8px;
-  color: #ffffff !important;
-}
-
-.faq-hero-pill svg {
-  color: #ffffff !important;
-  stroke: #ffffff !important;
->>>>>>> origin/main
 }
 
 .faq-hero-title,
 .faq-hero-card h2.faq-hero-title {
   font-family: var(--font-heading);
-<<<<<<< HEAD
   font-size: clamp(1.25rem, 2.2vw, 1.55rem);
   font-weight: 800;
   color: #ffffff !important;
   margin-bottom: 8px;
   line-height: 1.2;
-=======
-  font-size: 1.35rem;
-  font-weight: 700;
-  color: #ffffff !important;
-  margin-bottom: 6px;
-  line-height: 1.25;
->>>>>>> origin/main
 }
 
 .faq-hero-subtitle,
 .faq-hero-card p.faq-hero-subtitle {
-<<<<<<< HEAD
   font-size: 0.92rem;
   color: rgba(255, 255, 255, 0.85) !important;
   line-height: 1.5;
   margin-bottom: 18px;
-=======
-  font-size: 0.88rem;
-  color: #ffffff !important;
-  opacity: 0.95;
-  line-height: 1.45;
-  margin-bottom: 14px;
->>>>>>> origin/main
 }
 
 .faq-hero-actions {
   display: flex;
-<<<<<<< HEAD
   flex-wrap: wrap;
-=======
->>>>>>> origin/main
   align-items: center;
   gap: 12px;
 }
 
 .faq-btn-hero-primary {
-<<<<<<< HEAD
   background: var(--gradient-accent) !important;
   color: var(--primary-dark) !important;
   font-weight: 700;
@@ -173,36 +120,6 @@
 .faq-btn-hero-primary:hover svg {
   color: var(--primary-dark) !important;
   stroke: var(--primary-dark) !important;
-=======
-  background: #ffffff !important;
-  color: var(--color-primary) !important;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
-  border-radius: var(--radius-sm);
-  text-decoration: none;
-  font-size: 0.88rem;
-  border: 1px solid #ffffff;
-  transition: all var(--transition-fast);
-}
-
-.faq-btn-hero-primary svg {
-  color: var(--color-primary) !important;
-  stroke: var(--color-primary) !important;
-}
-
-.faq-btn-hero-primary:hover {
-  background: #f1f5f9 !important;
-  color: var(--color-primary-hover) !important;
-  transform: translateY(-1px);
-}
-
-.faq-btn-hero-primary:hover svg {
-  color: var(--color-primary-hover) !important;
-  stroke: var(--color-primary-hover) !important;
->>>>>>> origin/main
 }
 
 .faq-btn-hero-secondary {
@@ -494,7 +411,6 @@
   font-size: 0.82rem;
   margin-bottom: 14px;
 }
-<<<<<<< HEAD
 
 @media (max-width: 768px) {
   .faq-hero-card {
@@ -523,5 +439,3 @@
     grid-template-columns: 1fr;
   }
 }
-=======
->>>>>>> origin/main

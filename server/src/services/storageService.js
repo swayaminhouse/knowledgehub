@@ -3,7 +3,6 @@ const path = require('path');
 const { Readable } = require('stream');
 const { AsyncLocalStorage } = require('node:async_hooks');
 const { v4: uuidv4 } = require('uuid');
-<<<<<<< HEAD
 const {
   S3Client,
   PutObjectCommand,
@@ -12,8 +11,6 @@ const {
   HeadObjectCommand,
 } = require('@aws-sdk/client-s3');
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
-=======
->>>>>>> origin/main
 
 const storageContext = new AsyncLocalStorage();
 
@@ -200,7 +197,6 @@ class R2StorageProvider extends StorageProvider {
   }
 }
 
-<<<<<<< HEAD
 // S3-Compatible Storage Provider (Neon Object Storage / AWS S3)
 class S3StorageProvider extends StorageProvider {
   constructor(options = {}) {
@@ -381,8 +377,6 @@ class S3StorageProvider extends StorageProvider {
   }
 }
 
-=======
->>>>>>> origin/main
 // Request context wrapper for Cloudflare Workers
 function runWithStorage(bucket, callback) {
   if (!bucket) {
@@ -395,16 +389,12 @@ function runWithStorage(bucket, callback) {
 const uploadDir = process.env.UPLOAD_DIR || 'uploads';
 const localProvider = new LocalStorageProvider(uploadDir);
 const r2Provider = new R2StorageProvider(() => storageContext.getStore()?.bucket);
-<<<<<<< HEAD
 const s3Provider = new S3StorageProvider();
-=======
->>>>>>> origin/main
 
 function getActiveProvider() {
   if (storageContext.getStore()?.bucket) {
     return r2Provider;
   }
-<<<<<<< HEAD
   if (
     (process.env.AWS_ENDPOINT_URL_S3 || process.env.AWS_ENDPOINT_URL) &&
     process.env.AWS_ACCESS_KEY_ID &&
@@ -412,8 +402,6 @@ function getActiveProvider() {
   ) {
     return s3Provider;
   }
-=======
->>>>>>> origin/main
   return localProvider;
 }
 
@@ -427,7 +415,6 @@ const storageService = {
     }
     return null;
   },
-<<<<<<< HEAD
   getSignedUrl: async (storageKey, expiresIn) => {
     const provider = getActiveProvider();
     if (typeof provider.getSignedUrl === 'function') {
@@ -435,8 +422,6 @@ const storageService = {
     }
     return null;
   },
-=======
->>>>>>> origin/main
   deleteFile: (storageKey) => getActiveProvider().deleteFile(storageKey),
   fileExists: (storageKey) => getActiveProvider().fileExists(storageKey),
 };
@@ -445,9 +430,6 @@ module.exports = {
   storageService,
   LocalStorageProvider,
   R2StorageProvider,
-<<<<<<< HEAD
   S3StorageProvider,
-=======
->>>>>>> origin/main
   runWithStorage,
 };

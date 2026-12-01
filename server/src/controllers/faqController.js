@@ -1918,7 +1918,6 @@ async function downloadFAQAttachment(req, res, next) {
             attachment.storage_key
         );
 
-<<<<<<< HEAD
         if (filePath) {
             return res.download(
                 filePath,
@@ -1936,16 +1935,12 @@ async function downloadFAQAttachment(req, res, next) {
         );
 
         if (!fileStreamData) {
-=======
-        if (!filePath) {
->>>>>>> origin/main
             return res.status(404).json({
                 success: false,
                 message: 'Attachment file is missing from storage.'
             });
         }
 
-<<<<<<< HEAD
         res.setHeader(
             'Content-Type',
             attachment.mime_type || fileStreamData.mimeType || 'application/octet-stream'
@@ -1955,17 +1950,6 @@ async function downloadFAQAttachment(req, res, next) {
             `attachment; filename="${encodeURIComponent(attachment.original_name)}"`
         );
         return fileStreamData.stream.pipe(res);
-=======
-        return res.download(
-            filePath,
-            attachment.original_name,
-            (error) => {
-                if (error && !res.headersSent) {
-                    next(error);
-                }
-            }
-        );
->>>>>>> origin/main
 
     } catch (error) {
         next(error);
