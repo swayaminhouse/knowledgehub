@@ -46,7 +46,8 @@ app.use(
 
       if (
         allowedOrigins.has(normalizedOrigin) ||
-        normalizedOrigin.endsWith('.pages.dev')
+        normalizedOrigin.endsWith('.pages.dev') ||
+        normalizedOrigin.endsWith('.swayamapp.in')
       ) {
         return callback(null, true);
       }
