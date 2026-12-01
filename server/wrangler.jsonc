@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "knowledgehub-api",
+  "name": "knowledgehub",
+  "account_id": "40fb4aeac2d01a2e177ee66a525417ae",
   "main": "worker.mjs",
   "compatibility_date": "2026-11-18",
   "compatibility_flags": [
