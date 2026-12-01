@@ -11,11 +11,11 @@
   },
   "workers_dev": true,
   "hyperdrive": [
-    {
-      "binding": "HYPERDRIVE",
-      "id": "0a04d1eb9b444224b6901a2480ad0edc"
-    }
-  ],
+  {
+    "binding": "HYPERDRIVE",
+    "id": "5194dc5193e24615b3ea3d45cd0a9af2"
+  }
+]
   // "r2_buckets": [
   //   {
   //     "binding": "STORAGE_BUCKET",
