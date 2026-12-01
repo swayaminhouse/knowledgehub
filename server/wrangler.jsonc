@@ -16,10 +16,4 @@
     "id": "5194dc5193e24615b3ea3d45cd0a9af2"
   }
 ]
-  // "r2_buckets": [
-  //   {
-  //     "binding": "STORAGE_BUCKET",
-  //     "bucket_name": "knowledgehub-storage"
-  //   }
-  // ]
 }

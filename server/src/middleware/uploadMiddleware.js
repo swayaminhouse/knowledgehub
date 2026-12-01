@@ -6,8 +6,14 @@ const maxBytes = maxFileSizeMB * 1024 * 1024;
 
 // Supported file extensions
 const allowedExtensions = [
-  // Documents & Markdown
+  // Documents & Office
   '.pdf',
+  '.doc',
+  '.docx',
+  '.xlsx',
+  '.xls',
+  '.ppt',
+  '.pptx',
   '.md',
   '.markdown',
   '.txt',
@@ -58,6 +64,12 @@ function detectResourceType(mimeType, filename) {
 
   if (
     ext === '.pdf' ||
+    ext === '.doc' ||
+    ext === '.docx' ||
+    ext === '.xlsx' ||
+    ext === '.xls' ||
+    ext === '.ppt' ||
+    ext === '.pptx' ||
     ext === '.txt' ||
     ext === '.csv' ||
     ext === '.md' ||

@@ -298,23 +298,30 @@ async function uploadResource(req, res, next) {
     // Save file via storage abstraction
     const saved = await storageService.saveFile(file);
 
-    // Create resource in DB
-    const resResult = await db.query(
-      `INSERT INTO resources (user_id, title, description, resource_type, subject, status)
-       VALUES ($1, $2, $3, $4, $5, 'active')
-       RETURNING *`,
-      [userId, title.trim(), description.trim(), resourceType, subject?.trim() || null]
-    );
+    let resource;
+    let fileResult;
+    try {
+      // Create resource in DB
+      const resResult = await db.query(
+        `INSERT INTO resources (user_id, title, description, resource_type, subject, status)
+         VALUES ($1, $2, $3, $4, $5, 'active')
+         RETURNING *`,
+        [userId, title.trim(), description.trim(), resourceType, subject?.trim() || null]
+      );
 
-    const resource = resResult.rows[0];
+      resource = resResult.rows[0];
 
-    // Create resource_files record
-    const fileResult = await db.query(
-      `INSERT INTO resource_files (resource_id, original_name, storage_key, mime_type, file_size)
-       VALUES ($1, $2, $3, $4, $5)
-       RETURNING *`,
-      [resource.id, saved.originalName, saved.storageKey, saved.mimeType, saved.size]
-    );
+      // Create resource_files record
+      fileResult = await db.query(
+        `INSERT INTO resource_files (resource_id, original_name, storage_key, mime_type, file_size)
+         VALUES ($1, $2, $3, $4, $5)
+         RETURNING *`,
+        [resource.id, saved.originalName, saved.storageKey, saved.mimeType, saved.size]
+      );
+    } catch (dbError) {
+      await storageService.deleteFile(saved.storageKey).catch(() => {});
+      throw dbError;
+    }
 
     return res.status(201).json({
       success: true,
@@ -464,33 +471,42 @@ async function updateResource(req, res, next) {
         req.file.originalname
       );
 
-      const existingFile = await db.query(
-        'SELECT storage_key FROM resource_files WHERE resource_id = $1',
-        [id]
-      );
+      let oldStorageKey = null;
+      try {
+        const existingFile = await db.query(
+          'SELECT storage_key FROM resource_files WHERE resource_id = $1',
+          [id]
+        );
 
-      if (existingFile.rows.length > 0) {
-        await storageService.deleteFile(existingFile.rows[0].storage_key);
+        if (existingFile.rows.length > 0) {
+          oldStorageKey = existingFile.rows[0].storage_key;
+          await db.query(
+            `UPDATE resource_files
+             SET original_name = $1, storage_key = $2, mime_type = $3, file_size = $4
+             WHERE resource_id = $5`,
+            [saved.originalName, saved.storageKey, saved.mimeType, saved.size, id]
+          );
+        } else {
+          await db.query(
+            `INSERT INTO resource_files
+             (resource_id, original_name, storage_key, mime_type, file_size)
+             VALUES ($1, $2, $3, $4, $5)`,
+            [id, saved.originalName, saved.storageKey, saved.mimeType, saved.size]
+          );
+        }
 
         await db.query(
-          `UPDATE resource_files
-           SET original_name = $1, storage_key = $2, mime_type = $3, file_size = $4
-           WHERE resource_id = $5`,
-          [saved.originalName, saved.storageKey, saved.mimeType, saved.size, id]
+          'UPDATE resources SET resource_type = $1 WHERE id = $2',
+          [newType, id]
         );
-      } else {
-        await db.query(
-          `INSERT INTO resource_files
-           (resource_id, original_name, storage_key, mime_type, file_size)
-           VALUES ($1, $2, $3, $4, $5)`,
-          [id, saved.originalName, saved.storageKey, saved.mimeType, saved.size]
-        );
+      } catch (dbError) {
+        await storageService.deleteFile(saved.storageKey).catch(() => {});
+        throw dbError;
       }
 
-      await db.query(
-        'UPDATE resources SET resource_type = $1 WHERE id = $2',
-        [newType, id]
-      );
+      if (oldStorageKey && oldStorageKey !== saved.storageKey) {
+        await storageService.deleteFile(oldStorageKey).catch(() => {});
+      }
     }
 
     const updateRes = await db.query(
@@ -611,18 +627,19 @@ async function getResourceFile(req, res, next) {
     );
 
     const disposition = download ? 'attachment' : 'inline';
+    const safeName = (fileInfo.original_name || 'file').replace(/["\r\n]/g, '_');
     res.setHeader(
       'Content-Type',
       fileInfo.mime_type || fileStreamData.mimeType || 'application/octet-stream'
     );
+    if (fileStreamData.size || fileInfo.file_size) {
+      res.setHeader('Content-Length', String(fileStreamData.size || fileInfo.file_size));
+    }
     res.setHeader(
       'Content-Disposition',
-      `${disposition}; filename="${encodeURIComponent(fileInfo.original_name)}"`
+      `${disposition}; filename="${safeName}"; filename*=UTF-8''${encodeURIComponent(fileInfo.original_name || 'file')}`
     );
-
-    if (download && fileStreamData.filePath) {
-      return res.download(fileStreamData.filePath, fileInfo.original_name);
-    }
+    res.setHeader('X-Content-Type-Options', 'nosniff');
 
     return fileStreamData.stream.pipe(res);
   } catch (error) {

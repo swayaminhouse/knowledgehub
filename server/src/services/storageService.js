@@ -1,7 +1,5 @@
-const fs = require('fs');
 const path = require('path');
 const { Readable } = require('stream');
-const { AsyncLocalStorage } = require('node:async_hooks');
 const { v4: uuidv4 } = require('uuid');
 const {
   S3Client,
@@ -12,223 +10,51 @@ const {
 } = require('@aws-sdk/client-s3');
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 
-const storageContext = new AsyncLocalStorage();
-
-// Base Storage Provider Interface
-class StorageProvider {
-  async saveFile(file) {
-    throw new Error('saveFile not implemented');
-  }
-  async getFileStream(storageKey) {
-    throw new Error('getFileStream not implemented');
-  }
-  async deleteFile(storageKey) {
-    throw new Error('deleteFile not implemented');
-  }
-  async fileExists(storageKey) {
-    throw new Error('fileExists not implemented');
-  }
-}
-
-// Local Filesystem Storage Provider
-class LocalStorageProvider extends StorageProvider {
-  constructor(baseDir = 'uploads') {
-    super();
-    this.baseDir = path.resolve(process.cwd(), baseDir);
-    if (!fs.existsSync(this.baseDir)) {
-      try {
-        fs.mkdirSync(this.baseDir, { recursive: true });
-      } catch (err) {
-        console.warn('[Storage] Could not create uploads directory:', err.message);
-      }
-    }
-  }
-
-  async saveFile(file) {
-    const ext = path.extname(file.originalname);
-    const sanitizedBase = path
-      .basename(file.originalname, ext)
-      .replace(/[^a-zA-Z0-9_-]/g, '_');
-    const storageKey = `${Date.now()}-${uuidv4()}-${sanitizedBase}${ext}`;
-    const destinationPath = path.join(this.baseDir, storageKey);
-
-    if (file.path) {
-      await fs.promises.copyFile(file.path, destinationPath);
-      await fs.promises.unlink(file.path).catch(() => {});
-    } else if (file.buffer) {
-      await fs.promises.writeFile(destinationPath, file.buffer);
-    } else {
-      throw new Error('Invalid file object provided to storage provider');
-    }
-
-    return {
-      storageKey,
-      size: file.size,
-      mimeType: file.mimetype,
-      originalName: file.originalname,
-      destinationPath,
-    };
-  }
-
-  async getFilePath(storageKey) {
-    const safeKey = path.basename(storageKey);
-    const resolvedPath = path.join(this.baseDir, safeKey);
-    if (fs.existsSync(resolvedPath)) {
-      return resolvedPath;
-    }
-    return null;
-  }
-
-  async getFileStream(storageKey) {
-    const filePath = await this.getFilePath(storageKey);
-    if (!filePath || !fs.existsSync(filePath)) {
-      return null;
-    }
-
-    return {
-      filePath,
-      stream: fs.createReadStream(filePath),
-      size: fs.statSync(filePath).size,
-    };
-  }
-
-  async deleteFile(storageKey) {
-    const filePath = await this.getFilePath(storageKey);
-    if (filePath && fs.existsSync(filePath)) {
-      await fs.promises.unlink(filePath).catch(() => {});
-      return true;
-    }
-    return false;
-  }
-
-  async fileExists(storageKey) {
-    const filePath = await this.getFilePath(storageKey);
-    return !!filePath;
-  }
-}
-
-// Cloudflare R2 Storage Provider
-class R2StorageProvider extends StorageProvider {
-  constructor(getBucket) {
-    super();
-    this.getBucket = getBucket;
-  }
-
-  async saveFile(file) {
-    const bucket = this.getBucket();
-    if (!bucket) {
-      throw new Error('Cloudflare R2 bucket is not available in the current context.');
-    }
-
-    const ext = path.extname(file.originalname);
-    const sanitizedBase = path
-      .basename(file.originalname, ext)
-      .replace(/[^a-zA-Z0-9_-]/g, '_');
-    const storageKey = `${Date.now()}-${uuidv4()}-${sanitizedBase}${ext}`;
-
-    const content =
-      file.buffer ||
-      (file.path ? await fs.promises.readFile(file.path) : null);
-
-    if (!content) {
-      throw new Error('Invalid file content provided for Cloudflare R2 storage.');
-    }
-
-    await bucket.put(storageKey, content, {
-      httpMetadata: {
-        contentType: file.mimetype || 'application/octet-stream',
-      },
-      customMetadata: {
-        originalName: file.originalname,
-      },
-    });
-
-    if (file.path && fs.existsSync(file.path)) {
-      await fs.promises.unlink(file.path).catch(() => {});
-    }
-
-    return {
-      storageKey,
-      size: file.size,
-      mimeType: file.mimetype,
-      originalName: file.originalname,
-    };
-  }
-
-  async getFileStream(storageKey) {
-    const bucket = this.getBucket();
-    if (!bucket) return null;
-
-    const safeKey = path.basename(storageKey);
-    const object = await bucket.get(safeKey);
-    if (!object) return null;
-
-    let stream;
-    if (typeof Readable.fromWeb === 'function' && object.body) {
-      stream = Readable.fromWeb(object.body);
-    } else {
-      const buffer = Buffer.from(await object.arrayBuffer());
-      stream = Readable.from(buffer);
-    }
-
-    return {
-      stream,
-      size: object.size,
-      mimeType: object.httpMetadata?.contentType || 'application/octet-stream',
-    };
-  }
-
-  async deleteFile(storageKey) {
-    const bucket = this.getBucket();
-    if (!bucket) return false;
-
-    const safeKey = path.basename(storageKey);
-    await bucket.delete(safeKey);
-    return true;
-  }
-
-  async fileExists(storageKey) {
-    const bucket = this.getBucket();
-    if (!bucket) return false;
-
-    const safeKey = path.basename(storageKey);
-    const head = await bucket.head(safeKey);
-    return !!head;
-  }
-}
-
-// S3-Compatible Storage Provider (Neon Object Storage / AWS S3)
-class S3StorageProvider extends StorageProvider {
+/**
+ * S3-Compatible Storage Provider for Neon Object Storage.
+ * Compatible with both Node.js and Cloudflare Workers (nodejs_compat).
+ */
+class S3StorageProvider {
   constructor(options = {}) {
-    super();
     this.bucket = options.bucket;
     this.endpoint = options.endpoint;
     this.region = options.region;
     this._client = null;
+    this._clientConfigKey = null;
   }
 
   getClient() {
-    if (!this._client) {
-      const endpoint =
-        this.endpoint ||
-        process.env.AWS_ENDPOINT_URL_S3 ||
-        process.env.AWS_ENDPOINT_URL;
-      const region =
-        this.region || process.env.AWS_REGION || 'ap-southeast-1';
-      const accessKeyId = process.env.AWS_ACCESS_KEY_ID;
-      const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY;
-      const credentials =
-        accessKeyId && secretAccessKey
-          ? { accessKeyId, secretAccessKey }
-          : undefined;
+    const endpoint =
+      this.endpoint ||
+      process.env.AWS_ENDPOINT_URL_S3 ||
+      process.env.AWS_ENDPOINT_URL;
+    const region =
+      this.region || process.env.AWS_REGION || 'ap-southeast-1';
+    const accessKeyId = process.env.AWS_ACCESS_KEY_ID;
+    const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY;
 
+    if (!endpoint || !accessKeyId || !secretAccessKey) {
+      const err = new Error(
+        'Neon Object Storage is not configured. Missing AWS_ENDPOINT_URL_S3, AWS_ACCESS_KEY_ID, or AWS_SECRET_ACCESS_KEY.'
+      );
+      err.status = 500;
+      throw err;
+    }
+
+    const configKey = `${endpoint}|${region}|${accessKeyId}|${secretAccessKey}`;
+    if (!this._client || this._clientConfigKey !== configKey) {
       this._client = new S3Client({
         forcePathStyle: true,
         endpoint,
         region,
-        ...(credentials ? { credentials } : {}),
+        credentials: {
+          accessKeyId,
+          secretAccessKey,
+        },
       });
+      this._clientConfigKey = configKey;
     }
+
     return this._client;
   }
 
@@ -236,49 +62,50 @@ class S3StorageProvider extends StorageProvider {
     return process.env.AWS_S3_BUCKET || this.bucket || 'assets';
   }
 
+  buildStorageKey(originalName = 'file') {
+    const ext = path.extname(originalName).toLowerCase();
+    const sanitizedBase =
+      path
+        .basename(originalName, ext)
+        .replace(/[^a-zA-Z0-9_-]/g, '_')
+        .slice(0, 80) || 'file';
+    return `uploads/${Date.now()}-${uuidv4()}-${sanitizedBase}${ext}`;
+  }
+
   async saveFile(file) {
+    if (!file || !file.buffer) {
+      throw new Error('Invalid file buffer provided for Neon Object Storage.');
+    }
+
     const client = this.getClient();
     const bucket = this.getBucket();
-
-    const ext = path.extname(file.originalname);
-    const sanitizedBase = path
-      .basename(file.originalname, ext)
-      .replace(/[^a-zA-Z0-9_-]/g, '_');
-    const storageKey = `uploads/${Date.now()}-${uuidv4()}-${sanitizedBase}${ext}`;
-
-    const content =
-      file.buffer ||
-      (file.path ? await fs.promises.readFile(file.path) : null);
-
-    if (!content) {
-      throw new Error('Invalid file content provided for S3 storage.');
-    }
+    const storageKey = this.buildStorageKey(file.originalname);
+    const mimeType = file.mimetype || 'application/octet-stream';
 
     await client.send(
       new PutObjectCommand({
         Bucket: bucket,
         Key: storageKey,
-        Body: content,
-        ContentType: file.mimetype || 'application/octet-stream',
+        Body: file.buffer,
+        ContentType: mimeType,
+        ContentLength: file.buffer.length,
         Metadata: {
-          originalName: encodeURIComponent(file.originalname || ''),
+          originalName: encodeURIComponent(file.originalname || 'file'),
         },
       })
     );
 
-    if (file.path && fs.existsSync(file.path)) {
-      await fs.promises.unlink(file.path).catch(() => {});
-    }
-
     return {
       storageKey,
-      size: file.size,
-      mimeType: file.mimetype,
+      size: file.size ?? file.buffer.length,
+      mimeType,
       originalName: file.originalname,
     };
   }
 
   async getFileStream(storageKey) {
+    if (!storageKey) return null;
+
     const client = this.getClient();
     const bucket = this.getBucket();
 
@@ -324,7 +151,7 @@ class S3StorageProvider extends StorageProvider {
     const client = this.getClient();
     const bucket = this.getBucket();
 
-    return await getSignedUrl(
+    return getSignedUrl(
       client,
       new GetObjectCommand({
         Bucket: bucket,
@@ -335,6 +162,8 @@ class S3StorageProvider extends StorageProvider {
   }
 
   async deleteFile(storageKey) {
+    if (!storageKey) return false;
+
     const client = this.getClient();
     const bucket = this.getBucket();
 
@@ -353,6 +182,8 @@ class S3StorageProvider extends StorageProvider {
   }
 
   async fileExists(storageKey) {
+    if (!storageKey) return false;
+
     const client = this.getClient();
     const bucket = this.getBucket();
 
@@ -377,59 +208,18 @@ class S3StorageProvider extends StorageProvider {
   }
 }
 
-// Request context wrapper for Cloudflare Workers
-function runWithStorage(bucket, callback) {
-  if (!bucket) {
-    throw new Error('Missing STORAGE_BUCKET binding.');
-  }
-
-  return storageContext.run({ bucket }, callback);
-}
-
-const uploadDir = process.env.UPLOAD_DIR || 'uploads';
-const localProvider = new LocalStorageProvider(uploadDir);
-const r2Provider = new R2StorageProvider(() => storageContext.getStore()?.bucket);
 const s3Provider = new S3StorageProvider();
 
-function getActiveProvider() {
-  if (storageContext.getStore()?.bucket) {
-    return r2Provider;
-  }
-  if (
-    (process.env.AWS_ENDPOINT_URL_S3 || process.env.AWS_ENDPOINT_URL) &&
-    process.env.AWS_ACCESS_KEY_ID &&
-    process.env.AWS_SECRET_ACCESS_KEY
-  ) {
-    return s3Provider;
-  }
-  return localProvider;
-}
-
 const storageService = {
-  saveFile: (file) => getActiveProvider().saveFile(file),
-  getFileStream: (storageKey) => getActiveProvider().getFileStream(storageKey),
-  getFilePath: async (storageKey) => {
-    const provider = getActiveProvider();
-    if (typeof provider.getFilePath === 'function') {
-      return provider.getFilePath(storageKey);
-    }
-    return null;
-  },
-  getSignedUrl: async (storageKey, expiresIn) => {
-    const provider = getActiveProvider();
-    if (typeof provider.getSignedUrl === 'function') {
-      return provider.getSignedUrl(storageKey, expiresIn);
-    }
-    return null;
-  },
-  deleteFile: (storageKey) => getActiveProvider().deleteFile(storageKey),
-  fileExists: (storageKey) => getActiveProvider().fileExists(storageKey),
+  saveFile: (file) => s3Provider.saveFile(file),
+  getFileStream: (storageKey) => s3Provider.getFileStream(storageKey),
+  getSignedUrl: (storageKey, expiresIn) =>
+    s3Provider.getSignedUrl(storageKey, expiresIn),
+  deleteFile: (storageKey) => s3Provider.deleteFile(storageKey),
+  fileExists: (storageKey) => s3Provider.fileExists(storageKey),
 };
 
 module.exports = {
   storageService,
-  LocalStorageProvider,
-  R2StorageProvider,
   S3StorageProvider,
-  runWithStorage,
 };

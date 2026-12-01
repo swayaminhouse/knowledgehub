@@ -1914,22 +1914,6 @@ async function downloadFAQAttachment(req, res, next) {
             });
         }
 
-        const filePath = await storageService.getFilePath(
-            attachment.storage_key
-        );
-
-        if (filePath) {
-            return res.download(
-                filePath,
-                attachment.original_name,
-                (error) => {
-                    if (error && !res.headersSent) {
-                        next(error);
-                    }
-                }
-            );
-        }
-
         const fileStreamData = await storageService.getFileStream(
             attachment.storage_key
         );
@@ -1941,14 +1925,19 @@ async function downloadFAQAttachment(req, res, next) {
             });
         }
 
+        const safeName = (attachment.original_name || 'attachment').replace(/["\r\n]/g, '_');
         res.setHeader(
             'Content-Type',
             attachment.mime_type || fileStreamData.mimeType || 'application/octet-stream'
         );
+        if (fileStreamData.size || attachment.file_size) {
+            res.setHeader('Content-Length', String(fileStreamData.size || attachment.file_size));
+        }
         res.setHeader(
             'Content-Disposition',
-            `attachment; filename="${encodeURIComponent(attachment.original_name)}"`
+            `attachment; filename="${safeName}"; filename*=UTF-8''${encodeURIComponent(attachment.original_name || 'attachment')}`
         );
+        res.setHeader('X-Content-Type-Options', 'nosniff');
         return fileStreamData.stream.pipe(res);
 
     } catch (error) {
