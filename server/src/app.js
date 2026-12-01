@@ -15,9 +15,10 @@ const app = express();
 app.set('trust proxy', true);
 
 // CORS configuration
+// CORS configuration
 const configuredOrigins = (process.env.CLIENT_URL || '')
   .split(',')
-  .map((url) => url.trim().replace(/\/$/, ''))
+  .map((url) => url.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
 const defaultOrigins = [
@@ -29,26 +30,28 @@ const defaultOrigins = [
   'https://knowledgehub.swayamapp.in',
 ];
 
-const allowedOrigins = Array.from(
-  new Set([...configuredOrigins, ...defaultOrigins])
-);
+const allowedOrigins = new Set([
+  ...configuredOrigins,
+  ...defaultOrigins,
+]);
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (such as curl, mobile apps, or server-to-server requests)
       if (!origin) {
         return callback(null, true);
       }
 
-      const normalizedOrigin = origin.replace(/\/$/, '');
+      const normalizedOrigin = origin.replace(/\/+$/, '');
+
       if (
-        allowedOrigins.includes(normalizedOrigin) ||
+        allowedOrigins.has(normalizedOrigin) ||
         normalizedOrigin.endsWith('.pages.dev')
       ) {
         return callback(null, true);
       }
 
+      console.error('Blocked CORS origin:', origin);
       return callback(new Error(`Origin ${origin} is not allowed by CORS`));
     },
     credentials: true,
