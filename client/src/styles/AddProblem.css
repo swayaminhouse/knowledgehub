@@ -390,3 +390,36 @@
   align-items: center;
   gap: 10px;
 }
+
+@media (max-width: 640px) {
+  .faq-form-card {
+    padding: 14px;
+  }
+
+  .faq-stepper-container {
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: flex-start;
+  }
+
+  .faq-stepper-line {
+    display: none;
+  }
+
+  .faq-form-actions-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .faq-form-left-actions,
+  .faq-form-right-actions {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .faq-form-right-actions > *,
+  .faq-form-left-actions > * {
+    flex: 1;
+    justify-content: center;
+  }
+}
