@@ -1,4 +1,4 @@
-import { createServer } from 'node:http';
+import { createServer } from 'node:https';
 import { httpServerHandler } from 'cloudflare:node';
 import { env } from 'cloudflare:workers';
 
