@@ -1458,6 +1458,7 @@
   to { opacity: 1; transform: scale(1); }
 }
 
+<<<<<<< HEAD
 /* Mobile Responsive Overrides */
 @media (max-width: 768px) {
   .faq-subnav-header {
@@ -1494,3 +1495,5 @@
   }
 }
 
+=======
+>>>>>>> origin/main

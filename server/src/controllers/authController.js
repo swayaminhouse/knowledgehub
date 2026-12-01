@@ -7,14 +7,21 @@ const db = require('../config/db');
   const JWT_SECRET = process.env.JWT_SECRET;
 
 function generateToken(user) {
+<<<<<<< HEAD
   const secret = process.env.JWT_SECRET || JWT_SECRET;
+=======
+>>>>>>> origin/main
   return jwt.sign(
     {
       id: user.id,
       email: user.email,
       role: user.role,
     },
+<<<<<<< HEAD
     secret,
+=======
+    JWT_SECRET,
+>>>>>>> origin/main
     { expiresIn: '7d' }
   );
 }

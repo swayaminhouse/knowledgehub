@@ -390,6 +390,7 @@
   align-items: center;
   gap: 10px;
 }
+<<<<<<< HEAD
 
 @media (max-width: 640px) {
   .faq-form-card {
@@ -423,3 +424,5 @@
     justify-content: center;
   }
 }
+=======
+>>>>>>> origin/main
