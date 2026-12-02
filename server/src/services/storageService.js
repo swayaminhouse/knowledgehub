@@ -1,18 +1,12 @@
 const path = require('path');
 const { Readable } = require('stream');
 const { v4: uuidv4 } = require('uuid');
-const {
-  S3Client,
-  PutObjectCommand,
-  GetObjectCommand,
-  DeleteObjectCommand,
-  HeadObjectCommand,
-} = require('@aws-sdk/client-s3');
-const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
+const { AwsClient } = require('aws4fetch');
 
 /**
- * S3-Compatible Storage Provider for Neon Object Storage.
- * Compatible with both Node.js and Cloudflare Workers (nodejs_compat).
+ * S3-Compatible Storage Provider for Neon Object Storage using aws4fetch.
+ * 100% compatible with Cloudflare Workers (no NodeHttpHandler / AWS SDK runtimeConfig issues)
+ * and Node.js 18+.
  */
 class S3StorageProvider {
   constructor(options = {}) {
@@ -23,15 +17,17 @@ class S3StorageProvider {
     this._clientConfigKey = null;
   }
 
-  getClient() {
-    const endpoint =
+  getConfig() {
+    const endpoint = (
       this.endpoint ||
       process.env.AWS_ENDPOINT_URL_S3 ||
-      process.env.AWS_ENDPOINT_URL;
-    const region =
-      this.region || process.env.AWS_REGION || 'ap-southeast-1';
+      process.env.AWS_ENDPOINT_URL ||
+      ''
+    ).replace(/\/+$/, '');
+    const region = this.region || process.env.AWS_REGION || 'ap-southeast-1';
     const accessKeyId = process.env.AWS_ACCESS_KEY_ID;
     const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY;
+    const bucket = process.env.AWS_S3_BUCKET || this.bucket || 'assets';
 
     if (!endpoint || !accessKeyId || !secretAccessKey) {
       const err = new Error(
@@ -41,25 +37,33 @@ class S3StorageProvider {
       throw err;
     }
 
+    return { endpoint, region, accessKeyId, secretAccessKey, bucket };
+  }
+
+  getClient() {
+    const { endpoint, region, accessKeyId, secretAccessKey, bucket } =
+      this.getConfig();
+
     const configKey = `${endpoint}|${region}|${accessKeyId}|${secretAccessKey}`;
     if (!this._client || this._clientConfigKey !== configKey) {
-      this._client = new S3Client({
-        forcePathStyle: true,
-        endpoint,
+      this._client = new AwsClient({
+        accessKeyId,
+        secretAccessKey,
         region,
-        credentials: {
-          accessKeyId,
-          secretAccessKey,
-        },
+        service: 's3',
       });
       this._clientConfigKey = configKey;
     }
 
-    return this._client;
+    return { client: this._client, endpoint, bucket };
   }
 
-  getBucket() {
-    return process.env.AWS_S3_BUCKET || this.bucket || 'assets';
+  getObjectUrl(endpoint, bucket, storageKey) {
+    const encodedKey = storageKey
+      .split('/')
+      .map((part) => encodeURIComponent(part))
+      .join('/');
+    return `${endpoint}/${encodeURIComponent(bucket)}/${encodedKey}`;
   }
 
   buildStorageKey(originalName = 'file') {
@@ -77,23 +81,29 @@ class S3StorageProvider {
       throw new Error('Invalid file buffer provided for Neon Object Storage.');
     }
 
-    const client = this.getClient();
-    const bucket = this.getBucket();
+    const { client, endpoint, bucket } = this.getClient();
     const storageKey = this.buildStorageKey(file.originalname);
     const mimeType = file.mimetype || 'application/octet-stream';
+    const url = this.getObjectUrl(endpoint, bucket, storageKey);
 
-    await client.send(
-      new PutObjectCommand({
-        Bucket: bucket,
-        Key: storageKey,
-        Body: file.buffer,
-        ContentType: mimeType,
-        ContentLength: file.buffer.length,
-        Metadata: {
-          originalName: encodeURIComponent(file.originalname || 'file'),
-        },
-      })
-    );
+    const res = await client.fetch(url, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': mimeType,
+        'Content-Length': String(file.buffer.length),
+        'x-amz-meta-originalname': encodeURIComponent(
+          file.originalname || 'file'
+        ),
+      },
+      body: file.buffer,
+    });
+
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      throw new Error(
+        `Failed to upload file to Neon Object Storage (${res.status}): ${errText}`
+      );
+    }
 
     return {
       storageKey,
@@ -106,75 +116,57 @@ class S3StorageProvider {
   async getFileStream(storageKey) {
     if (!storageKey) return null;
 
-    const client = this.getClient();
-    const bucket = this.getBucket();
+    const { client, endpoint, bucket } = this.getClient();
+    const url = this.getObjectUrl(endpoint, bucket, storageKey);
 
-    try {
-      const response = await client.send(
-        new GetObjectCommand({
-          Bucket: bucket,
-          Key: storageKey,
-        })
-      );
-
-      let stream;
-      if (response.Body && typeof response.Body.pipe === 'function') {
-        stream = response.Body;
-      } else if (typeof Readable.fromWeb === 'function' && response.Body) {
-        stream = Readable.fromWeb(response.Body);
-      } else if (response.Body) {
-        const chunks = [];
-        for await (const chunk of response.Body) {
-          chunks.push(chunk);
-        }
-        stream = Readable.from(Buffer.concat(chunks));
-      }
-
-      return {
-        stream,
-        size: response.ContentLength,
-        mimeType: response.ContentType || 'application/octet-stream',
-      };
-    } catch (err) {
-      if (
-        err.name === 'NoSuchKey' ||
-        err.name === 'NotFound' ||
-        err.$metadata?.httpStatusCode === 404
-      ) {
-        return null;
-      }
-      throw err;
+    const res = await client.fetch(url, { method: 'GET' });
+    if (res.status === 404) {
+      return null;
     }
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      throw new Error(
+        `Failed to retrieve file from Neon Object Storage (${res.status}): ${errText}`
+      );
+    }
+
+    let stream;
+    if (typeof Readable.fromWeb === 'function' && res.body) {
+      stream = Readable.fromWeb(res.body);
+    } else {
+      const buffer = Buffer.from(await res.arrayBuffer());
+      stream = Readable.from(buffer);
+    }
+
+    const contentLength = res.headers.get('content-length');
+    return {
+      stream,
+      size: contentLength ? Number(contentLength) : undefined,
+      mimeType: res.headers.get('content-type') || 'application/octet-stream',
+    };
   }
 
   async getSignedUrl(storageKey, expiresIn = 3600) {
-    const client = this.getClient();
-    const bucket = this.getBucket();
+    const { client, endpoint, bucket } = this.getClient();
+    const url = new URL(this.getObjectUrl(endpoint, bucket, storageKey));
+    url.searchParams.set('X-Amz-Expires', String(expiresIn));
 
-    return getSignedUrl(
-      client,
-      new GetObjectCommand({
-        Bucket: bucket,
-        Key: storageKey,
-      }),
-      { expiresIn }
-    );
+    const signed = await client.sign(url.toString(), {
+      method: 'GET',
+      aws: { signQuery: true },
+    });
+    return signed.url;
   }
 
   async deleteFile(storageKey) {
     if (!storageKey) return false;
 
-    const client = this.getClient();
-    const bucket = this.getBucket();
+    const { client, endpoint, bucket } = this.getClient();
+    const url = this.getObjectUrl(endpoint, bucket, storageKey);
 
     try {
-      await client.send(
-        new DeleteObjectCommand({
-          Bucket: bucket,
-          Key: storageKey,
-        })
-      );
-      return true;
+      const res = await client.fetch(url, { method: 'DELETE' });
+      return res.ok || res.status === 404;
     } catch (err) {
       console.warn('[Storage:S3] Delete failed:', err.message);
       return false;
@@ -184,27 +176,17 @@ class S3StorageProvider {
   async fileExists(storageKey) {
     if (!storageKey) return false;
 
-    const client = this.getClient();
-    const bucket = this.getBucket();
+    const { client, endpoint, bucket } = this.getClient();
+    const url = this.getObjectUrl(endpoint, bucket, storageKey);
 
-    try {
-      await client.send(
-        new HeadObjectCommand({
-          Bucket: bucket,
-          Key: storageKey,
-        })
+    const res = await client.fetch(url, { method: 'HEAD' });
+    if (res.status === 404) return false;
+    if (!res.ok) {
+      throw new Error(
+        `Failed to check file existence in Neon Object Storage (${res.status})`
       );
-      return true;
-    } catch (err) {
-      if (
-        err.name === 'NoSuchKey' ||
-        err.name === 'NotFound' ||
-        err.$metadata?.httpStatusCode === 404
-      ) {
-        return false;
-      }
-      throw err;
     }
+    return true;
   }
 }
 
