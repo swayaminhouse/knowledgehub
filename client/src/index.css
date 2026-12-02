@@ -5,64 +5,37 @@
    ========================================================================== */
 
 :root {
-  /* ==========================================================================
-     1. DESIGN TOKENS / ROOT VARIABLES
-     ========================================================================== */
-  --primary: #003c52;
-  --primary-dark: #1a2a5e;
-  --primary-light: #03704e;
-  --accent: #fead06;
-  --accent-dark: #fead06;
-  --bg: #ffffff;
-  --bg-alt: #f7f9fc;
-  --gray-light: #eef3f8;
-  --border: #dbe5ef;
-  --text: #1d1d1d;
-  --text-muted: #5b6577;
-  --gradient-primary: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
-  --gradient-accent: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
-  --gradient-hero: linear-gradient(135deg, #003c52 0%, #03704e 100%);
-  --radius-sm: 10px;
-  --radius-md: 16px;
-  --radius-lg: 24px;
-  --shadow-sm: 0 2px 10px rgba(37, 56, 124, 0.06);
-  --shadow-md: 0 10px 30px rgba(37, 56, 124, 0.10);
-  --shadow-lg: 0 25px 60px rgba(37, 56, 124, 0.16);
-  --container: 1240px;
-  --transition: 0.35s cubic-bezier(.4, 0, .2, 1);
-
-  /* Semantic Aliases */
-  --color-primary: var(--primary);
+  /* Brand Colors — Swayam Solutions */
+  --color-primary: #003c52;
   --color-primary-hover: #00516b;
   --color-primary-light: #eaf3f5;
-  --color-primary-focus: rgba(254, 173, 6, 0.18);
+  --color-primary-focus: rgba(0, 60, 82, 0.18);
 
-  --color-accent: var(--accent);
-  --color-accent-hover: #e89d00;
-  --color-accent-light: #fff8e7;
+  --color-accent: #03704e;
+  --color-accent-hover: #025c40;
+  --color-accent-light: #eaf5ef;
 
-  --color-button: var(--accent);
-  --color-button-hover: #e89d00;
-  --color-button-text: var(--primary-dark);
-  --color-button-shadow: rgba(254, 173, 6, 0.35);
+  /* Backgrounds */
+  --color-bg-base: #ffffff;
+  --color-bg-surface: #f7f9fc;
+  --color-bg-subtle: #eef3f8;
+  --color-bg-card: #ffffff;
 
-  --color-bg-base: var(--bg);
-  --color-bg-surface: var(--bg-alt);
-  --color-bg-subtle: var(--gray-light);
-  --color-bg-card: var(--bg);
-
-  --color-text-main: var(--text);
-  --color-text-muted: var(--text-muted);
+  /* Text */
+  --color-text-main: #1d1d1d;
+  --color-text-muted: #5b6577;
   --color-text-light: #8490a0;
 
-  --color-border: var(--border);
+  /* Borders */
+  --color-border: #dbe5ef;
   --color-border-hover: #bdcddc;
 
+  /* Status Colors */
   --color-danger: #dc4444;
   --color-danger-light: #fff1f1;
   --color-danger-text: #b42323;
 
-  --color-warning: #fead06;
+  --color-warning: #d99500;
   --color-warning-light: #fff8e7;
   --color-warning-text: #946200;
 
@@ -70,19 +43,35 @@
   --color-success-light: #eaf5ef;
   --color-success-text: #025c40;
 
+  /* Typography */
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI',
     Roboto, Helvetica, Arial, sans-serif;
   --font-heading: 'Plus Jakarta Sans', 'Inter', sans-serif;
 
-  --shadow-xs: var(--shadow-sm);
-  --radius-xl: var(--radius-lg);
-  --radius-full: 999px;
+  /* Shadows */
+  --shadow-xs: 0 1px 2px 0 rgba(0, 60, 82, 0.04);
+  --shadow-sm: 0 2px 10px rgba(0, 60, 82, 0.06);
+  --shadow-md: 0 10px 30px rgba(0, 60, 82, 0.10);
+  --shadow-lg: 0 25px 60px rgba(0, 60, 82, 0.14);
 
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-full: 9999px;
+
+  /* Layout dimensions — preserved */
   --sidebar-width: 260px;
-  --header-height: 70px;
+  --header-height: 68px;
 
-  --transition-fast: 0.2s cubic-bezier(.4, 0, .2, 1);
-  --transition-normal: var(--transition);
+  /* Transitions */
+  --transition-fast: 0.15s ease;
+  --transition-normal: 0.25s ease;
+
+  /* Brand Gradients */
+  --gradient-primary: linear-gradient(135deg, #003c52 0%, #03704e 100%);
+  --gradient-accent: linear-gradient(135deg, #fead06 0%, #f6c34e 100%);
 }
 
 
@@ -100,10 +89,9 @@ html {
 
 body {
   font-family: var(--font-sans);
-  background-color: var(--bg-alt);
-  color: var(--text);
-  line-height: 1.6;
-  overflow-x: hidden;
+  background-color: var(--color-bg-surface);
+  color: var(--color-text-main);
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -131,11 +119,10 @@ h3,
 h4,
 h5,
 h6 {
-  color: var(--primary);
+  color: var(--color-text-main);
   font-family: var(--font-heading);
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  line-height: 1.25;
 }
 
 .text-muted {
@@ -359,11 +346,8 @@ h6 {
 
 .header {
   height: var(--header-height);
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
-  border-bottom: 1px solid rgba(219, 229, 239, 0.7);
-  box-shadow: 0 8px 30px rgba(37, 56, 124, 0.06);
+  background-color: var(--color-bg-base);
+  border-bottom: 1px solid var(--color-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -371,29 +355,11 @@ h6 {
   position: sticky;
   top: 0;
   z-index: 30;
-  gap: 0.75rem;
 }
 
 @media (max-width: 640px) {
   .header {
-    padding: 0 0.75rem;
-    gap: 0.5rem;
-  }
-
-  .header-right {
-    gap: 0.5rem;
-  }
-
-  .header-right .btn span {
-    display: none;
-  }
-
-  .header-right .btn {
-    padding: 0.5rem 0.65rem;
-  }
-
-  .user-badge {
-    padding: 0.25rem;
+    padding: 0 1rem;
   }
 }
 
@@ -624,36 +590,17 @@ Buttons & Interactive Elements Global Swayam Solutions Golden Button Theme======
    ========================================================================== */
 
 .card {
-  background-color: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
-  transition: var(--transition);
+  background-color: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+  transition: all var(--transition-fast);
   overflow: hidden;
-  position: relative;
-}
-
-.card-hover::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 4px;
-  background: linear-gradient(to right, var(--accent), var(--primary));
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform var(--transition);
 }
 
 .card-hover:hover {
-  transform: translateY(-6px);
   box-shadow: var(--shadow-md);
   border-color: var(--color-border-hover);
-}
-
-.card-hover:hover::before {
-  transform: scaleX(1);
 }
 
 .card-body {
@@ -764,22 +711,21 @@ Buttons & Interactive Elements Global Swayam Solutions Golden Button Theme======
 .form-textarea,
 .form-select {
   width: 100%;
-  padding: 14px 16px;
-  border-radius: var(--radius-sm);
-  border: 1.5px solid var(--border);
-  background-color: var(--bg-alt);
-  color: var(--text);
+  padding: 0.7rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background-color: #fff;
+  color: var(--color-text-main);
   font-size: 0.925rem;
-  transition: var(--transition);
+  transition: all var(--transition-fast);
   outline: none;
 }
 
 .form-input:focus,
 .form-textarea:focus,
 .form-select:focus {
-  border-color: var(--accent);
-  background-color: #fff;
-  box-shadow: 0 0 0 4px rgba(254, 173, 6, 0.14);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-focus);
 }
 
 .form-textarea {
@@ -974,112 +920,144 @@ Buttons & Interactive Elements Global Swayam Solutions Golden Button Theme======
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+
+    /* Global Button Theme */
+    --color-button: #fead06;
+    --color-button-hover: #f2a000;
+    --color-button-text: #003c52;
+    --color-button-shadow: rgba(254, 173, 6, 0.22);
+
   }
 }
 
 /* ==========================================================================
-   GLOBAL BUTTON & ACCESSIBILITY OVERRIDES
+   GLOBAL BUTTON COLOR — ALL PAGES
    ========================================================================== */
 
+/* Default style for buttons throughout the application */
 button,
 input[type="button"],
 input[type="submit"],
 input[type="reset"] {
+  background-color: var(--color-button);
+  color: var(--color-button-text);
+  border-color: var(--color-button);
   border-radius: 12px;
   cursor: pointer;
-  transition: var(--transition);
+  transition:
+    background-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
 }
 
+/* Hover effect */
+button:hover:not(:disabled),
+input[type="button"]:hover:not(:disabled),
+input[type="submit"]:hover:not(:disabled),
+input[type="reset"]:hover:not(:disabled) {
+  background-color: var(--color-button-hover);
+  color: var(--color-button-text);
+  border-color: var(--color-button-hover);
+  box-shadow: 0 8px 20px var(--color-button-shadow);
+}
+
+/* Keep secondary buttons white */
+button.btn-secondary,
+button.btn-ghost,
+button.btn-outline-danger {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+/* Keep destructive buttons red */
+button.btn-danger {
+  background-color: var(--color-danger);
+  color: #ffffff;
+  border-color: var(--color-danger);
+}
+
+/* Disabled buttons */
+button:disabled,
+input[type="button"]:disabled,
+input[type="submit"]:disabled,
+input[type="reset"]:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* Global primary button override */
 button.btn-primary,
 .btn.btn-primary,
 button.btn-accent,
 .btn.btn-accent {
-  background: var(--gradient-accent) !important;
-  color: var(--primary-dark) !important;
-  border: 1px solid var(--accent) !important;
+  background: #fead06 !important;
+  background-color: #fead06 !important;
+  color: #003c52 !important;
+  border: 1px solid #fead06 !important;
   border-radius: 12px !important;
-  font-weight: 700 !important;
-  box-shadow: 0 12px 28px rgba(254, 173, 6, 0.35) !important;
+  box-shadow: 0 8px 20px rgba(254, 173, 6, 0.22) !important;
 }
 
 button.btn-primary:hover:not(:disabled),
 .btn.btn-primary:hover:not(:disabled),
 button.btn-accent:hover:not(:disabled),
 .btn.btn-accent:hover:not(:disabled) {
-  background: linear-gradient(135deg, #f2a000 0%, #fead06 100%) !important;
-  color: var(--primary-dark) !important;
+  background: #f2a000 !important;
+  background-color: #f2a000 !important;
+  color: #003c52 !important;
   border-color: #f2a000 !important;
-  box-shadow: 0 18px 36px rgba(254, 173, 6, 0.45) !important;
-  transform: translateY(-2px);
 }
 
-button.btn-danger,
-.btn.btn-danger {
-  background-color: var(--color-danger);
-  color: #ffffff;
-  border-color: var(--color-danger);
+/* Consistent navy text and icons on buttons across all pages */
+button,
+.btn,
+a.btn,
+button.btn-primary,
+button.btn-accent,
+button.btn-secondary,
+button.btn-ghost {
+  color: #003c52 !important;
 }
 
+/* Keep button icons the same color as their text */
 button svg,
 .btn svg,
 a.btn svg {
   color: inherit;
 }
 
+/* Keep disabled button text readable */
 button:disabled,
 .btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-  transform: none !important;
-  box-shadow: none !important;
+  color: #003c52 !important;
 }
 
-/* ==========================================================================
-   MOBILE RESPONSIVE ENHANCEMENTS
-   ========================================================================== */
+/* =========================================================
+   GLOBAL TEXT THEME
+   Dark navy and bold, excluding the welcome banner
+   ========================================================= */
 
-@media (max-width: 768px) {
-  .app-content {
-    padding: 1rem;
-  }
-
-  .dashboard-welcome {
-    padding: 1.4rem 1.25rem !important;
-    border-radius: var(--radius-md) !important;
-  }
-
-  .card-body {
-    padding: 1.15rem;
-  }
-
-  .resource-grid {
-    grid-template-columns: 1fr;
-    gap: 1rem;
-  }
-
-  .stats-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.85rem;
-  }
-
-  .modal-backdrop {
-    padding: 0.75rem;
-  }
-
-  .modal-content {
-    border-radius: var(--radius-md);
-  }
+/* Apply only to elements outside the welcome banner */
+body :not(.welcome-banner) {
+  color: #003c52;
+  font-weight: 700;
 }
 
-@media (max-width: 480px) {
-  .stats-grid {
-    grid-template-columns: 1fr;
-  }
+/* Preserve the banner's original text styling */
+.welcome-banner,
+.welcome-banner * {
+  color: inherit;
+  font-weight: inherit;
+}
 
-  .btn {
-    padding: 0.65rem 1.1rem;
-    font-size: 0.875rem;
-  }
+/* Keep primary button text navy and bold */
+.btn-primary,
+.btn-accent,
+button.btn-primary,
+button.btn-accent {
+  color: #003c52;
+  font-weight: 700;
 }
 
 /* Learning Library heading */

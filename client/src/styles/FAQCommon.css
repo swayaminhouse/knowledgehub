@@ -1458,38 +1458,3 @@
   to { opacity: 1; transform: scale(1); }
 }
 
-@media (max-width: 768px) {
-  .faq-subnav-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-  }
-
-  .faq-main-heading {
-    font-size: 1.35rem;
-  }
-
-  .faq-tabs-nav {
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-  }
-
-  .faq-tabs-nav::-webkit-scrollbar {
-    display: none;
-  }
-
-  .faq-tab-item {
-    padding: 8px 12px;
-    font-size: 0.84rem;
-  }
-
-  .faq-guidelines-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .faq-reply-input-box {
-    flex-direction: column;
-    align-items: stretch;
-  }
-}
-
