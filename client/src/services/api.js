@@ -8,19 +8,7 @@ const api = axios.create({
   withCredentials: true,
 });
 
-// Request interceptor to attach JWT token if present
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
-
-// Handle authentication errors
+// Handle authentication errors (auth relies on HttpOnly session cookies)
 api.interceptors.response.use(
   (response) => response,
   (error) => {

@@ -7,7 +7,7 @@ const { storageService } = require('../src/services/storageService');
 
 let server;
 let baseUrl;
-let token;
+let sessionCookie;
 const createdResourceIds = [];
 
 test.before(async () => {
@@ -28,7 +28,9 @@ test.before(async () => {
   });
   const regData = await regRes.json();
   assert.strictEqual(regRes.status, 201, `Register failed: ${JSON.stringify(regData)}`);
-  token = regData.data.token;
+  const setCookie = regRes.headers.get('set-cookie');
+  assert.ok(setCookie, 'Expected HttpOnly session cookie on register');
+  sessionCookie = setCookie.split(';')[0];
 });
 
 test.after(async () => {
@@ -54,7 +56,7 @@ async function uploadMultipart({ filename, mimeType, buffer, title = 'Test File'
 
   const res = await fetch(`${baseUrl}/resources/upload`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${token}` },
+    headers: { Cookie: sessionCookie },
     body: form,
   });
   const data = await res.json();
@@ -76,7 +78,7 @@ test('1 & 4 & 5. Upload PDF, preview inline, and download with original filename
 
   // Preview (inline)
   const previewRes = await fetch(`${baseUrl}/resources/${resourceId}/file`, {
-    headers: { Authorization: `Bearer ${token}` },
+    headers: { Cookie: sessionCookie },
   });
   assert.strictEqual(previewRes.status, 200);
   assert.strictEqual(previewRes.headers.get('content-type'), 'application/pdf');
@@ -86,7 +88,7 @@ test('1 & 4 & 5. Upload PDF, preview inline, and download with original filename
 
   // Even when ?download=true is passed, files are served inline (no attachment download)
   const dlRes = await fetch(`${baseUrl}/resources/${resourceId}/file?download=true`, {
-    headers: { Authorization: `Bearer ${token}` },
+    headers: { Cookie: sessionCookie },
   });
   assert.strictEqual(dlRes.status, 200);
   assert.ok(dlRes.headers.get('content-disposition').includes('inline'));
@@ -109,7 +111,7 @@ test('2 & 4. Upload PNG image and preview inline', async () => {
   assert.strictEqual(data.data.resource.resource_type, 'image');
 
   const previewRes = await fetch(`${baseUrl}/resources/${resourceId}/file`, {
-    headers: { Authorization: `Bearer ${token}` },
+    headers: { Cookie: sessionCookie },
   });
   assert.strictEqual(previewRes.status, 200);
   assert.strictEqual(previewRes.headers.get('content-type'), 'image/png');
@@ -132,7 +134,7 @@ test('3 & 5. Upload DOCX and download with original filename', async () => {
   assert.strictEqual(data.data.resource.resource_type, 'document');
 
   const dlRes = await fetch(`${baseUrl}/resources/${resourceId}/file?download=true`, {
-    headers: { Authorization: `Bearer ${token}` },
+    headers: { Cookie: sessionCookie },
   });
   assert.strictEqual(dlRes.status, 200);
   assert.strictEqual(dlRes.headers.get('content-type'), docxMime);
@@ -162,7 +164,7 @@ test('8. Oversized file (> MAX_FILE_SIZE_MB) is rejected cleanly', async () => {
 
 test('9. Failed upload without title does not create DB or S3 record', async () => {
   const beforeRes = await fetch(`${baseUrl}/resources`, {
-    headers: { Authorization: `Bearer ${token}` },
+    headers: { Cookie: sessionCookie },
   });
   const beforeData = await beforeRes.json();
   const countBefore = beforeData.data.resources.length;
@@ -173,13 +175,13 @@ test('9. Failed upload without title does not create DB or S3 record', async () 
 
   const res = await fetch(`${baseUrl}/resources/upload`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${token}` },
+    headers: { Cookie: sessionCookie },
     body: form,
   });
   assert.strictEqual(res.status, 400);
 
   const afterRes = await fetch(`${baseUrl}/resources`, {
-    headers: { Authorization: `Bearer ${token}` },
+    headers: { Cookie: sessionCookie },
   });
   const afterData = await afterRes.json();
   assert.strictEqual(afterData.data.resources.length, countBefore);

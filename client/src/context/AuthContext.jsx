@@ -17,6 +17,8 @@ export function AuthProvider({ children }) {
     let isMounted = true;
 
     async function verifyUser() {
+      // Clear any legacy token stored in localStorage (auth uses HttpOnly cookies)
+      localStorage.removeItem('token');
       try {
         const res = await authService.getMe();
 
@@ -49,10 +51,6 @@ export function AuthProvider({ children }) {
       throw new Error(res.message || 'Login failed.');
     }
 
-    if (res.data?.token) {
-      localStorage.setItem('token', res.data.token);
-    }
-
     setUser(res.data.user);
     return res.data.user;
   };
@@ -62,10 +60,6 @@ export function AuthProvider({ children }) {
 
     if (!res.success || !res.data?.user) {
       throw new Error(res.message || 'Registration failed.');
-    }
-
-    if (res.data?.token) {
-      localStorage.setItem('token', res.data.token);
     }
 
     setUser(res.data.user);
@@ -82,10 +76,6 @@ export function AuthProvider({ children }) {
 
     if (!res.success || !res.data?.user) {
       throw new Error(res.message || 'Admin registration failed.');
-    }
-
-    if (res.data?.token) {
-      localStorage.setItem('token', res.data.token);
     }
 
     setUser(res.data.user);

@@ -78,7 +78,6 @@ async function createAccount(req, res, role) {
   const user = insertResult.rows[0];
 
   await startSession(req, user.id);
-  const token = generateToken(user);
 
   return res.status(201).json({
     success: true,
@@ -91,7 +90,6 @@ async function createAccount(req, res, role) {
         role: user.role,
         createdAt: user.created_at,
       },
-      token,
     },
   });
 }
@@ -180,7 +178,6 @@ async function login(req, res, next) {
     }
 
     await startSession(req, user.id);
-    const token = generateToken(user);
 
     return res.status(200).json({
       success: true,
@@ -193,7 +190,6 @@ async function login(req, res, next) {
           role: user.role,
           createdAt: user.created_at,
         },
-        token,
       },
     });
   } catch (error) {
@@ -206,7 +202,8 @@ function logout(req, res, next) {
   const clearCookieOptions = {
     httpOnly: true,
     secure: isSecure,
-    sameSite: isSecure ? 'none' : 'lax',
+    sameSite: 'lax',
+    path: '/',
   };
 
   if (!req.session) {
