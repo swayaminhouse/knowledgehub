@@ -48,30 +48,32 @@
     Roboto, Helvetica, Arial, sans-serif;
   --font-heading: 'Plus Jakarta Sans', 'Inter', sans-serif;
 
-  /* Shadows */
-  --shadow-xs: 0 1px 2px 0 rgba(0, 60, 82, 0.04);
-  --shadow-sm: 0 2px 10px rgba(0, 60, 82, 0.06);
-  --shadow-md: 0 10px 30px rgba(0, 60, 82, 0.10);
-  --shadow-lg: 0 25px 60px rgba(0, 60, 82, 0.14);
+  /* Shadows — Master Design System */
+  --shadow-xs: 0 1px 2px 0 rgba(37, 56, 124, 0.04);
+  --shadow-sm: 0 2px 10px rgba(37, 56, 124, 0.06);
+  --shadow-md: 0 10px 30px rgba(37, 56, 124, 0.10);
+  --shadow-lg: 0 25px 60px rgba(37, 56, 124, 0.16);
 
-  /* Radii */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 18px;
+  /* Radii — Master Design System */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 24px;
   --radius-full: 9999px;
 
-  /* Layout dimensions — preserved */
-  --sidebar-width: 260px;
-  --header-height: 68px;
+  /* Layout dimensions — Master Design System */
+  --container: 1240px;
+  --sidebar-width: 230px;
+  --header-height: 70px;
 
   /* Transitions */
-  --transition-fast: 0.15s ease;
-  --transition-normal: 0.25s ease;
+  --transition-fast: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-normal: 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition: 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 
   /* Brand Gradients */
   --gradient-primary: linear-gradient(135deg, #003c52 0%, #03704e 100%);
-  --gradient-accent: linear-gradient(135deg, #fead06 0%, #f6c34e 100%);
+  --gradient-accent: linear-gradient(135deg, #fead06 0%, #fead06 100%);
   --gradient-hero: linear-gradient(135deg, #003c52 0%, #03704e 100%);
 
   /* Swayam CSS Design Tokens */
@@ -88,14 +90,13 @@
   --border: #dbe5ef;
   --text: #1d1d1d;
   --text-muted: #5b6577;
-  --danger: #dc4444;
-  --transition: 0.35s cubic-bezier(.4,0,.2,1);
+  --danger: #b42318;
 
   /* Button Tokens */
-  --color-button: #fead06;
-  --color-button-hover: #f2a000;
-  --color-button-text: #1a2a5e;
-  --color-button-shadow: rgba(254, 173, 6, 0.32);
+  --color-button: #003c52;
+  --color-button-hover: #03704e;
+  --color-button-text: #ffffff;
+  --color-button-shadow: rgba(37, 56, 124, 0.14);
 }
 
 
@@ -228,16 +229,18 @@ h6 {
 
 .sidebar {
   width: var(--sidebar-width);
-  background-color: var(--color-bg-base);
-  border-right: 1px solid var(--color-border);
+  background-color: #ffffff;
+  border-right: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
   position: fixed;
   top: 0;
   bottom: 0;
   left: 0;
   display: flex;
   flex-direction: column;
-  z-index: 50;
-  transition: transform var(--transition-normal);
+  z-index: 1000;
+  overflow-y: auto;
+  transition: transform var(--transition);
 }
 
 @media (max-width: 900px) {
@@ -377,17 +380,18 @@ h6 {
 .header {
   height: var(--header-height);
   background-color: var(--color-bg-base);
-  background: rgba(255, 255, 255, 0.82);
+  background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(16px) saturate(160%);
   -webkit-backdrop-filter: blur(16px) saturate(160%);
-  border-bottom: 1px solid rgba(219, 229, 239, 0.78);
+  border-bottom: 1px solid rgba(219, 229, 239, 0.8);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 2rem;
+  padding: 0 28px;
   position: sticky;
   top: 0;
-  z-index: 30;
+  z-index: 900;
+  box-shadow: var(--shadow-sm);
   transition: box-shadow 0.3s ease, background 0.3s ease;
 }
 
@@ -517,31 +521,30 @@ Buttons & Interactive Elements Global Swayam Solutions Golden Button Theme======
   white-space: nowrap;
 }
 
-/* Main action buttons — Swayam Gold Accent */
+/* Main action buttons — Master Design System */
 .btn-primary,
 .btn-accent {
-  background: var(--gradient-accent) !important;
-  color: var(--primary-dark) !important;
-  border: 1px solid var(--accent) !important;
+  background: var(--gradient-primary) !important;
+  color: #ffffff !important;
+  border: 1px solid transparent !important;
   border-radius: 12px !important;
   font-weight: 700;
-  box-shadow: 0 12px 28px rgba(254, 173, 6, 0.35) !important;
+  box-shadow: var(--shadow-sm) !important;
   transition: var(--transition);
 }
 
 .btn-primary:hover:not(:disabled),
 .btn-accent:hover:not(:disabled) {
-  background: linear-gradient(135deg, #f2a000 0%, #fead06 100%) !important;
-  border-color: #f2a000 !important;
-  color: var(--primary-dark) !important;
-  box-shadow: 0 18px 36px rgba(254, 173, 6, 0.45) !important;
+  background: var(--gradient-primary) !important;
+  color: #ffffff !important;
+  box-shadow: var(--shadow-md) !important;
   transform: translateY(-3px);
 }
 
 .btn-primary:active:not(:disabled),
 .btn-accent:active:not(:disabled) {
   transform: translateY(0);
-  box-shadow: 0 6px 14px rgba(254, 173, 6, 0.3) !important;
+  box-shadow: var(--shadow-sm) !important;
 }
 
 /* Light button (for dark/hero surfaces) */
@@ -551,44 +554,48 @@ Buttons & Interactive Elements Global Swayam Solutions Golden Button Theme======
   border: 1px solid rgba(255, 255, 255, 0.85);
   border-radius: 12px;
   font-weight: 700;
+  box-shadow: var(--shadow-sm);
   transition: var(--transition);
 }
 
 .btn-light:hover:not(:disabled) {
   transform: translateY(-3px);
-  box-shadow: 0 17px 30px rgba(0, 0, 0, 0.17);
+  box-shadow: var(--shadow-md);
   background: #ffffff;
 }
 
-/* Secondary buttons */
-.btn-secondary {
+/* Secondary / Outline buttons */
+.btn-secondary,
+.btn-outline {
   background-color: #ffffff;
   color: var(--primary) !important;
   border: 1.5px solid var(--border);
   border-radius: 12px;
-  font-weight: 600;
+  font-weight: 700;
   box-shadow: none;
   transition: var(--transition);
 }
 
-.btn-secondary:hover:not(:disabled) {
+.btn-secondary:hover:not(:disabled),
+.btn-outline:hover:not(:disabled) {
   background-color: var(--gray-light);
   border-color: var(--primary);
   color: var(--primary) !important;
   transform: translateY(-2px);
 }
 
-/* Destructive buttons remain red */
+/* Destructive buttons */
 .btn-danger {
-  background-color: var(--color-danger);
-  color: #fff;
-  border-color: var(--color-danger);
+  background-color: #fff1f0;
+  color: #b42318 !important;
+  border: 1px solid #f4c7c3;
   box-shadow: none;
 }
 
-.btn-danger:hover {
-  background-color: #c93636;
-  border-color: #c93636;
+.btn-danger:hover:not(:disabled) {
+  background-color: #ffe4e1;
+  border-color: #f4c7c3;
+  transform: translateY(-2px);
 }
 
 /* Outlined destructive buttons */
@@ -649,9 +656,9 @@ Buttons & Interactive Elements Global Swayam Solutions Golden Button Theme======
 
 .card {
   background-color: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: 16px;
-  box-shadow: 0 2px 10px rgba(37, 56, 124, 0.06);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
   transition: var(--transition);
   overflow: hidden;
   position: relative;
@@ -663,8 +670,8 @@ Buttons & Interactive Elements Global Swayam Solutions Golden Button Theme======
   top: 0;
   left: 0;
   right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--accent), var(--primary));
+  height: 4px;
+  background: var(--gradient-primary);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform var(--transition);
@@ -1129,51 +1136,11 @@ input[type="reset"]:disabled {
   box-shadow: none;
 }
 
-/* Global primary button override */
-button.btn-primary,
-.btn.btn-primary,
-button.btn-accent,
-.btn.btn-accent {
-  background: #fead06 !important;
-  background-color: #fead06 !important;
-  color: #003c52 !important;
-  border: 1px solid #fead06 !important;
-  border-radius: 12px !important;
-  box-shadow: 0 8px 20px rgba(254, 173, 6, 0.22) !important;
-}
-
-button.btn-primary:hover:not(:disabled),
-.btn.btn-primary:hover:not(:disabled),
-button.btn-accent:hover:not(:disabled),
-.btn.btn-accent:hover:not(:disabled) {
-  background: #f2a000 !important;
-  background-color: #f2a000 !important;
-  color: #003c52 !important;
-  border-color: #f2a000 !important;
-}
-
-/* Consistent navy text and icons on buttons across all pages */
-button,
-.btn,
-a.btn,
-button.btn-primary,
-button.btn-accent,
-button.btn-secondary,
-button.btn-ghost {
-  color: #003c52 !important;
-}
-
 /* Keep button icons the same color as their text */
 button svg,
 .btn svg,
 a.btn svg {
   color: inherit;
-}
-
-/* Keep disabled button text readable */
-button:disabled,
-.btn:disabled {
-  color: #003c52 !important;
 }
 
 /* =========================================================
