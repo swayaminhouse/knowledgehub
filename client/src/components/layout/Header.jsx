@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Search, Plus, Menu } from 'lucide-react';
+import { Search, Menu } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export function Header({ onToggleSidebar }) {
@@ -48,11 +48,6 @@ export function Header({ onToggleSidebar }) {
       </div>
 
       <div className="header-right">
-        <Link to="/add-resource" className="btn btn-primary btn-sm">
-          <Plus size={16} />
-          <span>Add Resource</span>
-        </Link>
-
         <Link to="/settings" className="user-badge" title="Go to settings">
           <div className="user-avatar">{getInitials(user?.name)}</div>
           <span className="user-name">{user?.name || 'User'}</span>

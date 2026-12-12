@@ -8,6 +8,7 @@ import {
   Trash2,
   Calendar,
   FileText,
+  ArrowRight,
 } from 'lucide-react';
 
 import { FileIcon, ResourceBadge } from '../common/FileIcon';
@@ -244,26 +245,15 @@ export function ResourceCard({
         <div>
           <Link
             to={`/resources/${resource.id}`}
-            style={{
-              fontWeight: 600,
-              fontSize: '1.05rem',
-              color: 'var(--text, #003c52)',
-              display: '-webkit-box',
-              WebkitLineClamp: 2,
-              WebkitBoxOrient: 'vertical',
-              overflow: 'hidden',
-              lineHeight: 1.35,
-              textDecoration: 'none',
-              overflowWrap: 'anywhere',
-            }}
+            className="resource-card-title"
             title={resource.title}
           >
             {resource.title}
           </Link>
         </div>
 
-        {/* Resource description */}
-        {resource.description && (
+        {/* Resource description or subtle file/link summary */}
+        {resource.description ? (
           <p
             style={{
               fontSize: '0.85rem',
@@ -272,11 +262,31 @@ export function ResourceCard({
               WebkitLineClamp: 2,
               WebkitBoxOrient: 'vertical',
               overflow: 'hidden',
-              lineHeight: 1.5,
+              lineHeight: 1.55,
               margin: 0,
             }}
           >
             {resource.description}
+          </p>
+        ) : (
+          <p
+            style={{
+              fontSize: '0.8rem',
+              color: 'var(--text-muted, #5b6577)',
+              opacity: 0.8,
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              margin: 0,
+            }}
+          >
+            {resource.file?.originalName
+              ? `${resource.file.originalName}${
+                  resource.file.fileSize
+                    ? ` • ${(resource.file.fileSize / (1024 * 1024)).toFixed(2)} MB`
+                    : ''
+                }`
+              : resource.link?.provider || 'Knowledge resource'}
           </p>
         )}
 
@@ -295,7 +305,7 @@ export function ResourceCard({
             justifyContent: 'space-between',
             flexWrap: 'wrap',
             gap: '0.75rem',
-            paddingTop: '0.85rem',
+            paddingTop: '0.9rem',
             borderTop: '1px solid var(--border, #dbe5ef)',
             fontSize: '0.8rem',
             color: 'var(--text-muted, #5b6577)',
@@ -306,7 +316,7 @@ export function ResourceCard({
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: '0.35rem',
+              gap: '0.4rem',
             }}
           >
             <Calendar size={14} />
@@ -326,8 +336,8 @@ export function ResourceCard({
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 3,
-                  color: 'var(--accent, #03704e)',
+                  gap: 4,
+                  color: 'var(--primary-emerald, #03704e)',
                 }}
               >
                 <FileText size={14} />
@@ -339,13 +349,15 @@ export function ResourceCard({
 
             <Link
               to={`/resources/${resource.id}`}
-              className="btn btn-secondary btn-sm"
+              className="btn btn-primary btn-sm resource-open-btn"
               style={{
-                padding: '0.3rem 0.7rem',
+                padding: '0.4rem 0.9rem',
                 whiteSpace: 'nowrap',
+                borderRadius: '10px',
               }}
             >
-              Open
+              <span>Open</span>
+              <ArrowRight size={14} />
             </Link>
           </div>
         </div>

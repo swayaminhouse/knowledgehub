@@ -831,12 +831,40 @@ Buttons & Interactive Elements Global Swayam Solutions Golden Button Theme======
 .subject-chip {
   display: inline-flex;
   align-items: center;
-  padding: 0.2rem 0.55rem;
-  border-radius: var(--radius-sm);
-  background-color: var(--color-bg-subtle);
-  color: var(--color-text-muted);
+  padding: 0.28rem 0.75rem;
+  border-radius: 999px;
+  background-color: rgba(0, 60, 82, 0.06);
+  border: 1px solid rgba(0, 60, 82, 0.12);
+  color: var(--primary);
   font-size: 0.75rem;
-  font-weight: 500;
+  font-weight: 600;
+}
+
+.resource-card-title {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.35;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: color var(--transition-fast);
+}
+
+.resource-card-title:hover {
+  color: var(--primary-emerald);
+}
+
+.resource-open-btn svg {
+  transition: transform var(--transition-fast);
+}
+
+.resource-open-btn:hover svg {
+  transform: translateX(3px);
 }
 
 /* ==========================================================================
