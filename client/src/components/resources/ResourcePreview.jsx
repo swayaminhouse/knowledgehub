@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   ExternalLink,
-  Download,
   Maximize2,
   Minimize2,
   FileText,
@@ -92,7 +91,6 @@ function parseCsv(text) {
 function PreviewShell({
   label,
   title,
-  downloadUrl,
   backgroundColor = 'var(--surface, #ffffff)',
   contentStyle = {},
   children,
@@ -224,17 +222,6 @@ function PreviewShell({
         </span>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          {downloadUrl && (
-            <a
-              href={downloadUrl}
-              download
-              className="btn btn-secondary btn-sm"
-            >
-              <Download size={14} />
-              <span>Download</span>
-            </a>
-          )}
-
           <button
             type="button"
             onClick={toggleFullscreen}
@@ -461,7 +448,6 @@ export function ResourcePreview({ resource }) {
       <PreviewShell
         label={resource.file?.originalName || 'Image Preview'}
         title={resource.title}
-        downloadUrl={resourceService.getFileDownloadUrl(resource.id, true)}
         backgroundColor="var(--bg-alt, #f7f9fc)"
       >
         {({ isFullscreen }) => (
@@ -506,7 +492,6 @@ export function ResourcePreview({ resource }) {
       <PreviewShell
         label={resource.file?.originalName || 'Video Preview'}
         title={resource.title}
-        downloadUrl={resourceService.getFileDownloadUrl(resource.id, true)}
         backgroundColor="#000000"
       >
         {({ isFullscreen }) => (
@@ -522,6 +507,7 @@ export function ResourcePreview({ resource }) {
           >
             <video
               controls
+              controlsList="nodownload"
               style={{
                 width: '100%',
                 maxHeight: isFullscreen ? '100%' : '560px',
@@ -550,7 +536,6 @@ export function ResourcePreview({ resource }) {
       <PreviewShell
         label={resource.file?.originalName || 'Audio Resource'}
         title={resource.title}
-        downloadUrl={resourceService.getFileDownloadUrl(resource.id, true)}
       >
         {({ isFullscreen }) => (
           <div
@@ -573,7 +558,7 @@ export function ResourcePreview({ resource }) {
               Audio Resource
             </h4>
 
-            <audio controls style={{ width: '100%', maxWidth: '500px' }}>
+            <audio controls controlsList="nodownload" style={{ width: '100%', maxWidth: '500px' }}>
               <source src={fileUrl} type={mimeType} />
               Your browser does not support the audio element.
             </audio>
@@ -589,7 +574,6 @@ export function ResourcePreview({ resource }) {
       <PreviewShell
         label={resource.file?.originalName || 'PDF Preview'}
         title={resource.title}
-        downloadUrl={resourceService.getFileDownloadUrl(resource.id, true)}
         backgroundColor="var(--bg-alt, #f7f9fc)"
       >
         {({ isFullscreen }) => (
@@ -601,7 +585,7 @@ export function ResourcePreview({ resource }) {
             }}
           >
             <iframe
-              src={`${fileUrl}#toolbar=1&navpanes=0`}
+              src={`${fileUrl}#toolbar=0&navpanes=0`}
               title={resource.title}
               style={{
                 width: '100%',
@@ -623,7 +607,6 @@ export function ResourcePreview({ resource }) {
       <PreviewShell
         label={isCsvFile ? 'CSV Table Preview' : 'Text File Preview'}
         title={resource.title}
-        downloadUrl={resourceService.getFileDownloadUrl(resource.id, true)}
       >
         {({ isFullscreen }) => (
           <div
@@ -649,7 +632,7 @@ export function ResourcePreview({ resource }) {
             }}
           >
             <AlertCircle size={16} />
-            Unable to load file content. You can download the file instead.
+            Unable to load file content.
           </p>
         ) : isCsvFile ? (
           <div style={{ overflowX: 'auto' }}>
@@ -791,20 +774,9 @@ export function ResourcePreview({ resource }) {
           {resource.file?.fileSize
             ? `${(resource.file.fileSize / (1024 * 1024)).toFixed(2)} MB • `
             : ''}
-          In-browser preview is not supported for this file format. You can
-          download and open it on your device.
+          In-browser preview is not supported for this file format.
         </p>
       </div>
-
-      <a
-        href={resourceService.getFileDownloadUrl(resource.id, true)}
-        download
-        className="btn btn-primary"
-        style={{ marginTop: '0.5rem' }}
-      >
-        <Download size={16} />
-        <span>Download File</span>
-      </a>
     </div>
   );
 }

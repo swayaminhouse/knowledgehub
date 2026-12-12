@@ -579,11 +579,10 @@ async function deleteResource(req, res, next) {
   }
 }
 // GET /api/v1/resources/:id/file
-// Any authenticated user can preview or download shared resource files.
+// Any authenticated user can preview shared resource files (inline only).
 async function getResourceFile(req, res, next) {
   try {
     const { id } = req.params;
-    const download = req.query.download === 'true';
 
     // Check that the resource exists; no ownership restriction.
     const resourceRes = await db.query(
@@ -626,7 +625,7 @@ async function getResourceFile(req, res, next) {
       [id]
     );
 
-    const disposition = download ? 'attachment' : 'inline';
+    const disposition = 'inline';
     const safeName = (fileInfo.original_name || 'file').replace(/["\r\n]/g, '_');
     res.setHeader(
       'Content-Type',

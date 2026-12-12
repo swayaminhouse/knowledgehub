@@ -84,12 +84,12 @@ test('1 & 4 & 5. Upload PDF, preview inline, and download with original filename
   const previewBuf = Buffer.from(await previewRes.arrayBuffer());
   assert.deepStrictEqual(previewBuf, pdfBytes);
 
-  // Download (attachment)
+  // Even when ?download=true is passed, files are served inline (no attachment download)
   const dlRes = await fetch(`${baseUrl}/resources/${resourceId}/file?download=true`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   assert.strictEqual(dlRes.status, 200);
-  assert.ok(dlRes.headers.get('content-disposition').includes('attachment'));
+  assert.ok(dlRes.headers.get('content-disposition').includes('inline'));
   assert.ok(dlRes.headers.get('content-disposition').includes('sample-doc.pdf'));
   const dlBuf = Buffer.from(await dlRes.arrayBuffer());
   assert.deepStrictEqual(dlBuf, pdfBytes);

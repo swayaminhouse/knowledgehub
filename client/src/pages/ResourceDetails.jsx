@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   ArrowLeft,
-  Download,
   ExternalLink,
   Edit2,
   Trash2,
@@ -285,23 +284,6 @@ export function ResourceDetails() {
             flexWrap: 'wrap',
           }}
         >
-          {isFile && (
-            <a
-              href={resourceService.getFileDownloadUrl(resource.id, true)}
-              download
-              className="btn btn-secondary"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.45rem',
-                textDecoration: 'none',
-              }}
-            >
-              <Download size={16} />
-              <span>Download File</span>
-            </a>
-          )}
-
           {isLink && (
             <a
               href={resource.link.url}
