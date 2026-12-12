@@ -1,7 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   ExternalLink,
   Download,
+  Maximize2,
+  Minimize2,
   FileText,
   FileSpreadsheet,
   Presentation,
@@ -87,6 +89,180 @@ function parseCsv(text) {
   return rows;
 }
 
+function PreviewShell({
+  label,
+  title,
+  downloadUrl,
+  backgroundColor = 'var(--surface, #ffffff)',
+  contentStyle = {},
+  children,
+}) {
+  const containerRef = useRef(null);
+  const [isNativeFullscreen, setIsNativeFullscreen] = useState(false);
+  const [isOverlayFullscreen, setIsOverlayFullscreen] = useState(false);
+
+  const isFullscreen = isNativeFullscreen || isOverlayFullscreen;
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsNativeFullscreen(document.fullscreenElement === containerRef.current);
+    };
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isOverlayFullscreen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setIsOverlayFullscreen(false);
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOverlayFullscreen]);
+
+  const toggleFullscreen = useCallback(async () => {
+    if (isFullscreen) {
+      if (document.fullscreenElement) {
+        try {
+          await document.exitFullscreen();
+        } catch {
+          // Ignore exit errors
+        }
+      }
+      setIsOverlayFullscreen(false);
+      return;
+    }
+
+    const element = containerRef.current;
+    if (element && element.requestFullscreen) {
+      try {
+        await element.requestFullscreen();
+        return;
+      } catch {
+        // Fall back to in-app fullscreen overlay if browser blocks native fullscreen
+      }
+    }
+
+    setIsOverlayFullscreen(true);
+  }, [isFullscreen]);
+
+  const shellStyle = isOverlayFullscreen
+    ? {
+        position: 'fixed',
+        inset: 0,
+        zIndex: 9999,
+        width: '100vw',
+        height: '100vh',
+        borderRadius: 0,
+        border: 'none',
+        backgroundColor,
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden',
+      }
+    : isNativeFullscreen
+      ? {
+          width: '100%',
+          height: '100%',
+          borderRadius: 0,
+          border: 'none',
+          backgroundColor,
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: 'hidden',
+        }
+      : {
+          backgroundColor,
+          border: '1px solid var(--border, #dbe5ef)',
+          borderRadius: 'var(--radius-lg, 12px)',
+          overflow: 'hidden',
+          display: 'flex',
+          flexDirection: 'column',
+        };
+
+  return (
+    <div ref={containerRef} style={shellStyle}>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '0.75rem',
+          padding: '0.75rem 1rem',
+          backgroundColor: 'var(--surface, #ffffff)',
+          borderBottom: '1px solid var(--border, #dbe5ef)',
+          flexShrink: 0,
+        }}
+      >
+        <span
+          style={{
+            fontSize: '0.85rem',
+            fontWeight: 600,
+            color: 'var(--text-muted, #5b6577)',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+            maxWidth: '65%',
+          }}
+          title={isFullscreen && title ? title : label}
+        >
+          {isFullscreen && title ? title : label}
+        </span>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          {downloadUrl && (
+            <a
+              href={downloadUrl}
+              download
+              className="btn btn-secondary btn-sm"
+            >
+              <Download size={14} />
+              <span>Download</span>
+            </a>
+          )}
+
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            className="btn btn-secondary btn-sm"
+            aria-label={isFullscreen ? 'Exit full screen' : 'View in full screen'}
+            title={isFullscreen ? 'Exit full screen (Esc)' : 'View in full screen'}
+          >
+            {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+            <span>{isFullscreen ? 'Exit Full Screen' : 'Full Screen'}</span>
+          </button>
+        </div>
+      </div>
+
+      <div
+        style={{
+          flex: isFullscreen ? 1 : undefined,
+          minHeight: isFullscreen ? 0 : undefined,
+          display: 'flex',
+          flexDirection: 'column',
+          ...contentStyle,
+        }}
+      >
+        {typeof children === 'function' ? children({ isFullscreen }) : children}
+      </div>
+    </div>
+  );
+}
+
 export function ResourcePreview({ resource }) {
   const [textContent, setTextContent] = useState('');
   const [loadingText, setLoadingText] = useState(false);
@@ -167,37 +343,37 @@ export function ResourcePreview({ resource }) {
 
     if (youtubeEmbed) {
       return (
-        <div
-          style={{
-            borderRadius: 'var(--radius-lg, 12px)',
-            overflow: 'hidden',
-            backgroundColor: '#000000',
-            boxShadow: 'var(--shadow-sm)',
-          }}
+        <PreviewShell
+          label="Video Preview"
+          title={resource.title}
+          backgroundColor="#000000"
         >
-          <div
-            style={{
-              position: 'relative',
-              paddingBottom: '56.25%',
-              height: 0,
-            }}
-          >
-            <iframe
-              src={youtubeEmbed}
-              title={resource.title}
+          {({ isFullscreen }) => (
+            <div
               style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                width: '100%',
-                height: '100%',
-                border: 0,
+                position: 'relative',
+                paddingBottom: isFullscreen ? 0 : '56.25%',
+                height: isFullscreen ? '100%' : 0,
+                flex: isFullscreen ? 1 : undefined,
               }}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-            />
-          </div>
-        </div>
+            >
+              <iframe
+                src={youtubeEmbed}
+                title={resource.title}
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  width: '100%',
+                  height: '100%',
+                  border: 0,
+                }}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+            </div>
+          )}
+        </PreviewShell>
       );
     }
 
@@ -282,32 +458,40 @@ export function ResourcePreview({ resource }) {
 
   if (isFile && isImage) {
     return (
-      <div
-        style={{
-          backgroundColor: 'var(--bg-alt, #f7f9fc)',
-          border: '1px solid var(--border, #dbe5ef)',
-          borderRadius: 'var(--radius-lg, 12px)',
-          padding: '1rem',
-          textAlign: 'center',
-          maxHeight: '600px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          overflow: 'hidden',
-        }}
+      <PreviewShell
+        label={resource.file?.originalName || 'Image Preview'}
+        title={resource.title}
+        downloadUrl={resourceService.getFileDownloadUrl(resource.id, true)}
+        backgroundColor="var(--bg-alt, #f7f9fc)"
       >
-        <img
-          src={fileUrl}
-          alt={resource.title}
-          style={{
-            maxWidth: '100%',
-            maxHeight: '560px',
-            objectFit: 'contain',
-            borderRadius: 'var(--radius-md, 8px)',
-            boxShadow: 'var(--shadow-sm)',
-          }}
-        />
-      </div>
+        {({ isFullscreen }) => (
+          <div
+            style={{
+              padding: '1rem',
+              textAlign: 'center',
+              maxHeight: isFullscreen ? 'none' : '600px',
+              height: isFullscreen ? '100%' : undefined,
+              flex: isFullscreen ? 1 : undefined,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              overflow: 'hidden',
+            }}
+          >
+            <img
+              src={fileUrl}
+              alt={resource.title}
+              style={{
+                maxWidth: '100%',
+                maxHeight: isFullscreen ? '100%' : '560px',
+                objectFit: 'contain',
+                borderRadius: 'var(--radius-md, 8px)',
+                boxShadow: 'var(--shadow-sm)',
+              }}
+            />
+          </div>
+        )}
+      </PreviewShell>
     );
   }
 
@@ -319,25 +503,38 @@ export function ResourcePreview({ resource }) {
 
   if (isFile && isVideo) {
     return (
-      <div
-        style={{
-          borderRadius: 'var(--radius-lg, 12px)',
-          overflow: 'hidden',
-          backgroundColor: '#000000',
-        }}
+      <PreviewShell
+        label={resource.file?.originalName || 'Video Preview'}
+        title={resource.title}
+        downloadUrl={resourceService.getFileDownloadUrl(resource.id, true)}
+        backgroundColor="#000000"
       >
-        <video
-          controls
-          style={{
-            width: '100%',
-            maxHeight: '560px',
-            display: 'block',
-          }}
-        >
-          <source src={fileUrl} type={mimeType || 'video/mp4'} />
-          Your browser does not support the video tag.
-        </video>
-      </div>
+        {({ isFullscreen }) => (
+          <div
+            style={{
+              flex: isFullscreen ? 1 : undefined,
+              height: isFullscreen ? '100%' : undefined,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              minHeight: 0,
+            }}
+          >
+            <video
+              controls
+              style={{
+                width: '100%',
+                maxHeight: isFullscreen ? '100%' : '560px',
+                height: isFullscreen ? '100%' : undefined,
+                display: 'block',
+              }}
+            >
+              <source src={fileUrl} type={mimeType || 'video/mp4'} />
+              Your browser does not support the video tag.
+            </video>
+          </div>
+        )}
+      </PreviewShell>
     );
   }
 
@@ -350,53 +547,71 @@ export function ResourcePreview({ resource }) {
 
   if (isFile && isAudio) {
     return (
-      <div
-        className="card"
-        style={{
-          ...panelStyle,
-          padding: '2rem',
-          textAlign: 'center',
-        }}
+      <PreviewShell
+        label={resource.file?.originalName || 'Audio Resource'}
+        title={resource.title}
+        downloadUrl={resourceService.getFileDownloadUrl(resource.id, true)}
       >
-        <h4
-          style={{
-            color: 'var(--text, #003c52)',
-            marginBottom: '1rem',
-          }}
-        >
-          Audio Resource
-        </h4>
+        {({ isFullscreen }) => (
+          <div
+            style={{
+              padding: '2rem',
+              textAlign: 'center',
+              flex: isFullscreen ? 1 : undefined,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <h4
+              style={{
+                color: 'var(--text, #003c52)',
+                marginBottom: '1rem',
+              }}
+            >
+              Audio Resource
+            </h4>
 
-        <audio controls style={{ width: '100%', maxWidth: '500px' }}>
-          <source src={fileUrl} type={mimeType} />
-          Your browser does not support the audio element.
-        </audio>
-      </div>
+            <audio controls style={{ width: '100%', maxWidth: '500px' }}>
+              <source src={fileUrl} type={mimeType} />
+              Your browser does not support the audio element.
+            </audio>
+          </div>
+        )}
+      </PreviewShell>
     );
   }
 
   // 5. PDF document preview
   if (isFile && (fileName.endsWith('.pdf') || mimeType === 'application/pdf')) {
     return (
-      <div
-        style={{
-          borderRadius: 'var(--radius-lg, 12px)',
-          overflow: 'hidden',
-          border: '1px solid var(--border, #dbe5ef)',
-          height: '650px',
-          backgroundColor: 'var(--bg-alt, #f7f9fc)',
-        }}
+      <PreviewShell
+        label={resource.file?.originalName || 'PDF Preview'}
+        title={resource.title}
+        downloadUrl={resourceService.getFileDownloadUrl(resource.id, true)}
+        backgroundColor="var(--bg-alt, #f7f9fc)"
       >
-        <iframe
-          src={`${fileUrl}#toolbar=1&navpanes=0`}
-          title={resource.title}
-          style={{
-            width: '100%',
-            height: '100%',
-            border: 'none',
-          }}
-        />
-      </div>
+        {({ isFullscreen }) => (
+          <div
+            style={{
+              height: isFullscreen ? '100%' : '650px',
+              flex: isFullscreen ? 1 : undefined,
+              minHeight: 0,
+            }}
+          >
+            <iframe
+              src={`${fileUrl}#toolbar=1&navpanes=0`}
+              title={resource.title}
+              style={{
+                width: '100%',
+                height: '100%',
+                border: 'none',
+              }}
+            />
+          </div>
+        )}
+      </PreviewShell>
     );
   }
 
@@ -405,46 +620,21 @@ export function ResourcePreview({ resource }) {
     const csvRows = isCsvFile ? parseCsv(textContent) : [];
 
     return (
-      <div
-        className="card"
-        style={{
-          ...panelStyle,
-          padding: '1.5rem',
-          maxHeight: '550px',
-          overflowY: 'auto',
-        }}
+      <PreviewShell
+        label={isCsvFile ? 'CSV Table Preview' : 'Text File Preview'}
+        title={resource.title}
+        downloadUrl={resourceService.getFileDownloadUrl(resource.id, true)}
       >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '0.75rem',
-            marginBottom: '1rem',
-            borderBottom: '1px solid var(--border, #dbe5ef)',
-            paddingBottom: '0.75rem',
-          }}
-        >
-          <span
+        {({ isFullscreen }) => (
+          <div
             style={{
-              fontSize: '0.85rem',
-              fontWeight: 600,
-              color: 'var(--text-muted, #5b6577)',
+              padding: '1.5rem',
+              maxHeight: isFullscreen ? 'none' : '550px',
+              flex: isFullscreen ? 1 : undefined,
+              minHeight: 0,
+              overflowY: 'auto',
             }}
           >
-            {isCsvFile ? 'CSV Table Preview' : 'Text File Preview'}
-          </span>
-
-          <a
-            href={resourceService.getFileDownloadUrl(resource.id, true)}
-            download
-            className="btn btn-secondary btn-sm"
-          >
-            <Download size={14} />
-            <span>Download</span>
-          </a>
-        </div>
 
         {loadingText ? (
           <p style={mutedTextStyle}>Loading file content...</p>
@@ -522,7 +712,9 @@ export function ResourcePreview({ resource }) {
             {textContent || 'Empty text file.'}
           </pre>
         )}
-      </div>
+          </div>
+        )}
+      </PreviewShell>
     );
   }
 
