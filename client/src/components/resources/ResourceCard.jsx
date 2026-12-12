@@ -99,12 +99,14 @@ export function ResourceCard({
           >
             <div
               style={{
-                width: 36,
-                height: 36,
+                width: 38,
+                height: 38,
                 flexShrink: 0,
-                borderRadius: 'var(--radius-md, 8px)',
-                backgroundColor: 'var(--primary-light, #eaf3f5)',
-                color: 'var(--primary, #003c52)',
+                borderRadius: '10px',
+                background:
+                  'linear-gradient(135deg, rgba(0, 60, 82, 0.08) 0%, rgba(3, 112, 78, 0.08) 100%)',
+                border: '1px solid rgba(0, 60, 82, 0.12)',
+                color: '#003c52',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',

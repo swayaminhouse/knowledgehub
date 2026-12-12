@@ -8,7 +8,7 @@
   /* Brand Colors — Swayam Solutions */
   --color-primary: #003c52;
   --color-primary-hover: #00516b;
-  --color-primary-light: #eaf3f5;
+  --color-primary-light: rgba(0, 60, 82, 0.08);
   --color-primary-focus: rgba(0, 60, 82, 0.18);
 
   --color-accent: #03704e;
@@ -77,7 +77,8 @@
   /* Swayam CSS Design Tokens */
   --primary: #003c52;
   --primary-dark: #1a2a5e;
-  --primary-light: #03704e;
+  --primary-emerald: #03704e;
+  --primary-light: rgba(0, 60, 82, 0.08);
   --accent: #fead06;
   --accent-dark: #fead06;
   --bg: #ffffff;

@@ -78,18 +78,18 @@ export function FileIcon({ resource, size = 20, className = '' }) {
   const category = getFileCategory(resource);
 
   const iconColors = {
-    pdf: '#b45353',
-    word: 'var(--primary, #003c52)',
-    excel: 'var(--accent, #03704e)',
-    ppt: '#b86b3d',
-    youtube: '#b45353',
-    video: '#a64f78',
-    website: 'var(--primary, #003c52)',
-    image: '#7660a8',
-    audio: '#a47732',
-    document: 'var(--primary, #003c52)',
-    text: 'var(--primary, #003c52)',
-    other: 'var(--text-muted, #5b6577)',
+    pdf: '#003c52',
+    word: '#003c52',
+    excel: '#03704e',
+    ppt: '#003c52',
+    youtube: '#003c52',
+    video: '#03704e',
+    website: '#003c52',
+    image: '#03704e',
+    audio: '#003c52',
+    document: '#003c52',
+    text: '#003c52',
+    other: '#5b6577',
   };
 
   const iconColor = iconColors[category] || iconColors.other;
