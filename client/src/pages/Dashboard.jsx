@@ -158,46 +158,30 @@ export function Dashboard() {
             alignItems: 'center',
             flexWrap: 'wrap',
             gap: '1.5rem',
+            position: 'relative',
+            zIndex: 2,
           }}
         >
           <div>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                marginBottom: '0.5rem',
-              }}
-            >
-              <Sparkles size={18} color="#fead06" />
-
-              <span
-                style={{
-                  fontSize: '0.85rem',
-                  fontWeight: 600,
-                  color: '#eaf5ef',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.05em',
-                }}
-              >
-                KnowledgeHub Workspace
-              </span>
+            <div className="hero-eyebrow" style={{ marginBottom: '0.85rem' }}>
+              <Sparkles size={14} color="#fead06" />
+              <span>KnowledgeHub Workspace</span>
             </div>
 
             <h1
               style={{
                 color: '#ffffff',
-                fontSize: '1.75rem',
-                fontWeight: 700,
+                fontSize: 'clamp(1.5rem, 3vw, 2rem)',
+                fontWeight: 800,
                 margin: '0 0 0.5rem 0',
               }}
             >
-              Welcome back, {user?.name || 'Scholar'}!
+              Welcome back, <span className="hero-highlight">{user?.name || 'Scholar'}</span>!
             </h1>
 
             <p
               style={{
-                color: '#eaf3f5',
+                color: 'rgba(255, 255, 255, 0.84)',
                 fontSize: '0.95rem',
                 maxWidth: '600px',
                 lineHeight: 1.6,
@@ -218,13 +202,7 @@ export function Dashboard() {
           >
             <Link
               to="/add-resource?tab=upload"
-              className="btn"
-              style={{
-                backgroundColor: '#ffffff',
-                color: 'var(--color-primary)',
-                fontWeight: 600,
-                border: '1px solid rgba(255,255,255,0.5)',
-              }}
+              className="btn btn-primary"
             >
               <UploadCloud size={18} />
               <span>Upload Document</span>
@@ -232,13 +210,7 @@ export function Dashboard() {
 
             <Link
               to="/add-resource?tab=link"
-              className="btn"
-              style={{
-                backgroundColor: 'rgba(255,255,255,0.12)',
-                color: '#ffffff',
-                fontWeight: 600,
-                border: '1px solid rgba(255,255,255,0.35)',
-              }}
+              className="btn btn-light"
             >
               <Link2 size={18} />
               <span>Add Learning Link</span>
@@ -275,10 +247,11 @@ export function Dashboard() {
                 }}
               >
                 <div
+                  className="stat-card-icon"
                   style={{
                     width: 52,
                     height: 52,
-                    borderRadius: 'var(--radius-md)',
+                    borderRadius: '14px',
                     backgroundColor: stat.bgColor,
                     display: 'flex',
                     alignItems: 'center',

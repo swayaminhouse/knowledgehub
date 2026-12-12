@@ -67,7 +67,7 @@ export function Login() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: '#f1f5f9',
+        background: 'linear-gradient(135deg, #f7f9fc 0%, #eef3f8 100%)',
         padding: '24px',
       }}
     >
@@ -76,9 +76,9 @@ export function Login() {
         style={{
           width: '100%',
           maxWidth: '460px',
-          border: '1px solid #dbe5ef',
-          borderRadius: '20px',
-          boxShadow: '0 15px 45px rgba(0, 60, 82, 0.10)',
+          border: '1px solid var(--border, #dbe5ef)',
+          borderRadius: '24px',
+          boxShadow: '0 25px 60px rgba(37, 56, 124, 0.16)',
           overflow: 'hidden',
           backgroundColor: '#ffffff',
         }}
