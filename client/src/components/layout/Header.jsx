@@ -1,12 +1,25 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Search, Menu } from 'lucide-react';
+import { Search, Menu, Sun, Moon } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export function Header({ onToggleSidebar }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState('');
+  const [theme, setTheme] = useState(
+    () =>
+      document.documentElement.getAttribute('data-theme') ||
+      localStorage.getItem('kh_theme') ||
+      'light'
+  );
+
+  const toggleTheme = () => {
+    const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    setTheme(nextTheme);
+    document.documentElement.setAttribute('data-theme', nextTheme);
+    localStorage.setItem('kh_theme', nextTheme);
+  };
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -48,6 +61,20 @@ export function Header({ onToggleSidebar }) {
       </div>
 
       <div className="header-right">
+        <button
+          type="button"
+          onClick={toggleTheme}
+          className="theme-toggle-btn"
+          aria-label={
+            theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
+          }
+          title={
+            theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
+          }
+        >
+          {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+        </button>
+
         <Link to="/settings" className="user-badge" title="Go to settings">
           <div className="user-avatar">{getInitials(user?.name)}</div>
           <span className="user-name">{user?.name || 'User'}</span>

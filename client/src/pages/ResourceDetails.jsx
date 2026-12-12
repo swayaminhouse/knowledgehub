@@ -338,14 +338,7 @@ export function ResourceDetails() {
       </div>
 
       {/* Main Content: Preview and Metadata */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1fr) minmax(260px, 340px)',
-          gap: '1.5rem',
-          alignItems: 'start',
-        }}
-      >
+      <div className="resource-details-grid">
         {/* Main Column */}
         <div
           style={{
