@@ -2,7 +2,6 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import {
   Calendar,
-  Download,
   ExternalLink,
   Edit2,
   Trash2,
@@ -10,9 +9,13 @@ import {
 } from 'lucide-react';
 
 import { FileIcon, ResourceBadge } from '../common/FileIcon';
-import { resourceService } from '../../services/resourceService';
 
-export function ResourceListItem({ resource, onDelete }) {
+export function ResourceListItem({
+  resource,
+  onDelete,
+  currentUserId,
+  currentUserRole,
+}) {
   const formatDate = (dateStr) => {
     if (!dateStr) return '';
 
@@ -23,8 +26,14 @@ export function ResourceListItem({ resource, onDelete }) {
     });
   };
 
-  const isFile = !!resource.file?.id;
   const isExternalLink = !!resource.link?.url;
+  const isOwner =
+    currentUserId !== undefined &&
+    currentUserId !== null &&
+    resource.userId !== undefined &&
+    resource.userId !== null &&
+    String(currentUserId) === String(resource.userId);
+  const isAdmin = currentUserRole === 'admin';
 
   return (
     <div
@@ -165,18 +174,6 @@ export function ResourceListItem({ resource, onDelete }) {
           View
         </Link>
 
-        {isFile && (
-          <a
-            href={resourceService.getFileDownloadUrl(resource.id, true)}
-            download
-            className="btn btn-ghost btn-sm"
-            title="Download file"
-            aria-label="Download file"
-          >
-            <Download size={16} />
-          </a>
-        )}
-
         {isExternalLink && (
           <a
             href={resource.link.url}
@@ -190,25 +187,29 @@ export function ResourceListItem({ resource, onDelete }) {
           </a>
         )}
 
-        <Link
-          to={`/resources/${resource.id}/edit`}
-          className="btn btn-ghost btn-sm"
-          title="Edit resource"
-          aria-label="Edit resource"
-        >
-          <Edit2 size={16} />
-        </Link>
+        {(isOwner || isAdmin) && (
+          <Link
+            to={`/resources/${resource.id}/edit`}
+            className="btn btn-ghost btn-sm"
+            title="Edit resource"
+            aria-label="Edit resource"
+          >
+            <Edit2 size={16} />
+          </Link>
+        )}
 
-        <button
-          type="button"
-          onClick={() => onDelete(resource)}
-          className="btn btn-ghost btn-sm"
-          style={{ color: 'var(--danger, #dc2626)' }}
-          title="Delete resource"
-          aria-label="Delete resource"
-        >
-          <Trash2 size={16} />
-        </button>
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={() => onDelete?.(resource)}
+            className="btn btn-ghost btn-sm"
+            style={{ color: 'var(--danger, #dc2626)' }}
+            title="Delete resource"
+            aria-label="Delete resource"
+          >
+            <Trash2 size={16} />
+          </button>
+        )}
       </div>
     </div>
   );

@@ -81,19 +81,21 @@ export function NoteCard({
               <Edit2 size={15} />
             </button>
 
-            <button
-              type="button"
-              onClick={() => onDelete(note)}
-              className="btn btn-ghost btn-sm"
-              style={{
-                padding: '4px',
-                color: 'var(--danger, #dc2626)',
-              }}
-              title="Delete Note"
-              aria-label="Delete note"
-            >
-              <Trash2 size={15} />
-            </button>
+            {onDelete && (
+              <button
+                type="button"
+                onClick={() => onDelete(note)}
+                className="btn btn-ghost btn-sm"
+                style={{
+                  padding: '4px',
+                  color: 'var(--danger, #dc2626)',
+                }}
+                title="Delete Note"
+                aria-label="Delete note"
+              >
+                <Trash2 size={15} />
+              </button>
+            )}
           </div>
         </div>
 

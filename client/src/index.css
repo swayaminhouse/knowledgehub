@@ -72,6 +72,29 @@
   /* Brand Gradients */
   --gradient-primary: linear-gradient(135deg, #003c52 0%, #03704e 100%);
   --gradient-accent: linear-gradient(135deg, #fead06 0%, #f6c34e 100%);
+  --gradient-hero: linear-gradient(135deg, #003c52 0%, #03704e 100%);
+
+  /* Swayam CSS Design Tokens */
+  --primary: #003c52;
+  --primary-dark: #1a2a5e;
+  --primary-light: #03704e;
+  --accent: #fead06;
+  --accent-dark: #fead06;
+  --bg: #ffffff;
+  --bg-alt: #f7f9fc;
+  --surface: #ffffff;
+  --gray-light: #eef3f8;
+  --border: #dbe5ef;
+  --text: #1d1d1d;
+  --text-muted: #5b6577;
+  --danger: #dc4444;
+  --transition: 0.35s cubic-bezier(.4,0,.2,1);
+
+  /* Button Tokens */
+  --color-button: #fead06;
+  --color-button-hover: #f2a000;
+  --color-button-text: #1a2a5e;
+  --color-button-shadow: rgba(254, 173, 6, 0.32);
 }
 
 
@@ -119,10 +142,16 @@ h3,
 h4,
 h5,
 h6 {
-  color: var(--color-text-main);
+  color: var(--primary);
   font-family: var(--font-heading);
-  font-weight: 600;
-  line-height: 1.25;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
 }
 
 .text-muted {
@@ -347,7 +376,10 @@ h6 {
 .header {
   height: var(--header-height);
   background-color: var(--color-bg-base);
-  border-bottom: 1px solid var(--color-border);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border-bottom: 1px solid rgba(219, 229, 239, 0.78);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -355,6 +387,7 @@ h6 {
   position: sticky;
   top: 0;
   z-index: 30;
+  transition: box-shadow 0.3s ease, background 0.3s ease;
 }
 
 @media (max-width: 640px) {
@@ -407,9 +440,9 @@ h6 {
 }
 
 .header-search input:focus {
-  border-color: var(--color-primary);
+  border-color: var(--accent);
   background-color: #fff;
-  box-shadow: 0 0 0 3px var(--color-primary-focus);
+  box-shadow: 0 0 0 4px rgba(254, 173, 6, 0.16);
 }
 
 .header-search-icon {
@@ -592,15 +625,35 @@ Buttons & Interactive Elements Global Swayam Solutions Golden Button Theme======
 .card {
   background-color: var(--color-bg-card);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-xs);
-  transition: all var(--transition-fast);
+  border-radius: 16px;
+  box-shadow: 0 2px 10px rgba(37, 56, 124, 0.06);
+  transition: var(--transition);
   overflow: hidden;
+  position: relative;
+}
+
+.card-hover::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent), var(--primary));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--transition);
+  z-index: 2;
 }
 
 .card-hover:hover {
-  box-shadow: var(--shadow-md);
+  transform: translateY(-4px);
+  box-shadow: 0 10px 30px rgba(37, 56, 124, 0.10);
   border-color: var(--color-border-hover);
+}
+
+.card-hover:hover::before {
+  transform: scaleX(1);
 }
 
 .card-body {
@@ -724,8 +777,9 @@ Buttons & Interactive Elements Global Swayam Solutions Golden Button Theme======
 .form-input:focus,
 .form-textarea:focus,
 .form-select:focus {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px var(--color-primary-focus);
+  border-color: var(--accent);
+  background-color: #fff;
+  box-shadow: 0 0 0 4px rgba(254, 173, 6, 0.14);
 }
 
 .form-textarea {
@@ -1035,20 +1089,14 @@ button:disabled,
 
 /* =========================================================
    GLOBAL TEXT THEME
-   Dark navy and bold, excluding the welcome banner
+   Clean hierarchy: headings in Plus Jakarta Sans (#003c52),
+   body copy in Inter (#1d1d1d) with muted secondary text.
    ========================================================= */
-
-/* Apply only to elements outside the welcome banner */
-body :not(.welcome-banner) {
-  color: #003c52;
-  font-weight: 700;
-}
 
 /* Preserve the banner's original text styling */
 .welcome-banner,
 .welcome-banner * {
   color: inherit;
-  font-weight: inherit;
 }
 
 /* Keep primary button text navy and bold */
@@ -1254,4 +1302,16 @@ label[for="file-resource-description"] {
 
 .toggle-password:hover {
   color: #115e59;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

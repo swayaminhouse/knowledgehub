@@ -575,6 +575,8 @@ export function Library() {
               <ResourceListItem
                 key={resource.id}
                 resource={resource}
+                currentUserId={currentUserId}
+                currentUserRole={currentUserRole}
                 onDelete={(item) => setDeleteCandidate(item)}
               />
             ))}

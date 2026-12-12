@@ -431,6 +431,8 @@ export function Dashboard() {
               <ResourceCard
                 key={resource.id}
                 resource={resource}
+                currentUserId={user?.id}
+                currentUserRole={user?.role}
                 onDelete={(res) => setDeleteCandidate(res)}
               />
             ))}

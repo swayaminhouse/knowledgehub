@@ -8,6 +8,7 @@ import {
   FolderOpen,
 } from 'lucide-react';
 
+import { useAuth } from '../context/AuthContext';
 import { noteService } from '../services/noteService';
 import { resourceService } from '../services/resourceService';
 import { NoteCard } from '../components/notes/NoteCard';
@@ -15,6 +16,8 @@ import { NoteModal } from '../components/notes/NoteModal';
 import { Modal } from '../components/common/Modal';
 
 export function MyNotes() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
   const [notes, setNotes] = useState([]);
   const [availableResources, setAvailableResources] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -358,7 +361,11 @@ export function MyNotes() {
                 setEditingNote(selectedNote);
                 setModalOpen(true);
               }}
-              onDelete={(selectedNote) => setDeleteCandidate(selectedNote)}
+              onDelete={
+                isAdmin
+                  ? (selectedNote) => setDeleteCandidate(selectedNote)
+                  : undefined
+              }
             />
           ))}
         </div>

@@ -11,6 +11,7 @@ import {
   FileText,
 } from 'lucide-react';
 
+import { useAuth } from '../context/AuthContext';
 import { resourceService } from '../services/resourceService';
 import { noteService } from '../services/noteService';
 import { ResourcePreview } from '../components/resources/ResourcePreview';
@@ -22,6 +23,8 @@ import { Modal } from '../components/common/Modal';
 export function ResourceDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
 
   const [resource, setResource] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -316,19 +319,21 @@ export function ResourceDetails() {
             <span>Edit</span>
           </Link>
 
-          <button
-            type="button"
-            onClick={() => setShowDeleteModal(true)}
-            className="btn btn-outline-danger"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.45rem',
-            }}
-          >
-            <Trash2 size={16} />
-            <span>Delete</span>
-          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => setShowDeleteModal(true)}
+              className="btn btn-outline-danger"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.45rem',
+              }}
+            >
+              <Trash2 size={16} />
+              <span>Delete</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -553,8 +558,10 @@ export function ResourceDetails() {
                       setEditingNote(selectedNote);
                       setNoteModalOpen(true);
                     }}
-                    onDelete={(selectedNote) =>
-                      setDeleteNoteCandidate(selectedNote)
+                    onDelete={
+                      isAdmin
+                        ? (selectedNote) => setDeleteNoteCandidate(selectedNote)
+                        : undefined
                     }
                   />
                 ))}

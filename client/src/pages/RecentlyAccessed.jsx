@@ -2,11 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { Clock, ArrowRight, AlertCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
+import { useAuth } from '../context/AuthContext';
 import { resourceService } from '../services/resourceService';
 import { ResourceCard } from '../components/resources/ResourceCard';
 import { Modal } from '../components/common/Modal';
 
 export function RecentlyAccessed() {
+  const { user } = useAuth();
   const [resources, setResources] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -217,6 +219,8 @@ export function RecentlyAccessed() {
             <ResourceCard
               key={resource.id}
               resource={resource}
+              currentUserId={user?.id}
+              currentUserRole={user?.role}
               onDelete={(item) => setDeleteCandidate(item)}
             />
           ))}
