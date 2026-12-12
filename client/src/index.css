@@ -152,7 +152,7 @@ h6 {
 }
 
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--color-primary);
   outline-offset: 3px;
 }
 
@@ -460,9 +460,9 @@ h6 {
 }
 
 .header-search input:focus {
-  border-color: var(--accent);
+  border-color: var(--color-primary);
   background-color: #fff;
-  box-shadow: 0 0 0 4px rgba(254, 173, 6, 0.16);
+  box-shadow: 0 0 0 3px var(--color-primary-focus);
 }
 
 .header-search-icon {
@@ -938,9 +938,9 @@ Buttons & Interactive Elements Global Swayam Solutions Golden Button Theme======
 .form-input:focus,
 .form-textarea:focus,
 .form-select:focus {
-  border-color: var(--accent);
+  border-color: var(--color-primary);
   background-color: #fff;
-  box-shadow: 0 0 0 4px rgba(254, 173, 6, 0.14);
+  box-shadow: 0 0 0 3px var(--color-primary-focus);
 }
 
 .form-textarea {
@@ -1163,7 +1163,7 @@ Buttons & Interactive Elements Global Swayam Solutions Golden Button Theme======
    ========================================================================== */
 
 :focus-visible {
-  outline: 3px solid #fead06;
+  outline: 3px solid var(--color-primary);
   outline-offset: 3px;
 }
 
@@ -1587,7 +1587,8 @@ label[for="file-resource-description"] {
 [data-theme="dark"] .form-select:focus,
 [data-theme="dark"] .header-search input:focus {
   background-color: #152430;
-  border-color: var(--accent);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-focus);
 }
 
 [data-theme="dark"] .subject-chip {
