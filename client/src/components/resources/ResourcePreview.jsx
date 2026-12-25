@@ -467,6 +467,8 @@ export function ResourcePreview({ resource }) {
             <img
               src={fileUrl}
               alt={resource.title}
+              loading="lazy"
+              decoding="async"
               style={{
                 maxWidth: '100%',
                 maxHeight: isFullscreen ? '100%' : '560px',

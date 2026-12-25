@@ -86,10 +86,7 @@ async function listResources(req, res, next) {
       orderClause = 'r.last_accessed_at DESC NULLS LAST, r.created_at DESC';
     }
 
-    // Check count
     const countSql = `SELECT COUNT(*) as total FROM resources r WHERE ${whereClause}`;
-    const countResult = await db.query(countSql, params);
-    const total = parseInt(countResult.rows[0]?.total || '0', 10);
 
     // Fetch data with files, links and note count
     const querySql = `
@@ -122,7 +119,11 @@ async function listResources(req, res, next) {
     `;
 
     const dataParams = [...params, limit, offset];
-    const dataResult = await db.query(querySql, dataParams);
+    const [countResult, dataResult] = await Promise.all([
+      db.query(countSql, params),
+      db.query(querySql, dataParams),
+    ]);
+    const total = parseInt(countResult.rows[0]?.total || '0', 10);
 
     const formattedResources = dataResult.rows.map((row) => ({
       id: row.id,
@@ -639,6 +640,7 @@ async function getResourceFile(req, res, next) {
       `${disposition}; filename="${safeName}"; filename*=UTF-8''${encodeURIComponent(fileInfo.original_name || 'file')}`
     );
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'private, max-age=120, stale-while-revalidate=300');
 
     return fileStreamData.stream.pipe(res);
   } catch (error) {

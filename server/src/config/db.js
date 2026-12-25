@@ -34,7 +34,10 @@ if (databaseUrl) {
   localPool = new Pool({
     connectionString: databaseUrl,
     ssl: isNeon ? { rejectUnauthorized: false } : undefined,
+    max: 20,
+    idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 5000,
+    keepAlive: true,
   });
 
   localPool.on('error', (err) => {
@@ -136,7 +139,46 @@ async function ensureHyperdriveSchema(client) {
   }
 }
 
+async function getRequestHyperdriveClient(store) {
+  if (store.client) {
+    return store.client;
+  }
+
+  if (!store.clientPromise) {
+    store.clientPromise = (async () => {
+      const client = new Client({
+        connectionString: store.connectionString,
+      });
+      await client.connect();
+      await ensureHyperdriveSchema(client);
+      store.client = client;
+      return client;
+    })();
+  }
+
+  return store.clientPromise;
+}
+
+async function closeRequestHyperdriveClient() {
+  const store = hyperdriveContext.getStore();
+  if (!store) return;
+
+  const client = store.client || (store.clientPromise ? await store.clientPromise.catch(() => null) : null);
+  store.client = null;
+  store.clientPromise = null;
+
+  if (client) {
+    await client.end().catch(() => {});
+  }
+}
+
 async function withHyperdriveClient(callback) {
+  const store = hyperdriveContext.getStore();
+  if (store && store.connectionString) {
+    const client = await getRequestHyperdriveClient(store);
+    return await callback(client);
+  }
+
   const client = new Client({
     connectionString: getHyperdriveConnectionString(),
   });
@@ -161,7 +203,7 @@ function runWithHyperdrive(connectionString, callback) {
   }
 
   return hyperdriveContext.run(
-    { connectionString },
+    { connectionString, client: null, clientPromise: null },
     callback
   );
 }
@@ -1132,5 +1174,6 @@ module.exports = {
       ? 'hyperdrive'
       : dbMode,
   runWithHyperdrive,
+  closeRequestHyperdriveClient,
   inMemoryStore,
 };

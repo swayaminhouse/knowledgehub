@@ -1,6 +1,9 @@
 import { createServer } from 'node:https';
 import { httpServerHandler } from 'cloudflare:node';
 import { env } from 'cloudflare:workers';
+import dbModule from './src/config/db.js';
+
+const { runWithHyperdrive, closeRequestHyperdriveClient } = dbModule;
 
 let appPromise;
 
@@ -55,7 +58,21 @@ const server = createServer(async (req, res) => {
     }
 
     const app = await getApp();
-    app(req, res);
+    if (env.HYPERDRIVE?.connectionString) {
+      runWithHyperdrive(env.HYPERDRIVE.connectionString, () => {
+        let cleanedUp = false;
+        const cleanup = () => {
+          if (cleanedUp) return;
+          cleanedUp = true;
+          closeRequestHyperdriveClient().catch(() => {});
+        };
+        res.once('finish', cleanup);
+        res.once('close', cleanup);
+        app(req, res);
+      });
+    } else {
+      app(req, res);
+    }
   } catch (error) {
     console.error('Worker request error:', error);
 

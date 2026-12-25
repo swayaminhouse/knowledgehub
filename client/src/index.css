@@ -1170,6 +1170,12 @@ select:focus-visible {
   animation: fadeIn 0.25s ease-out forwards;
 }
 
+@keyframes kh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* ==========================================================================
    Accessibility
    ========================================================================== */

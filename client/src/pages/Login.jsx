@@ -107,6 +107,9 @@ export function Login() {
             <img
               src="/swayam-solutions-logo.png"
               alt="Swayam Solutions"
+              width={75}
+              height={75}
+              decoding="async"
               style={{
                 width: '75px',
                 height: '75px',

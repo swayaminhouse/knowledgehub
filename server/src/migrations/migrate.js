@@ -21,11 +21,17 @@ async function runMigrations() {
     const client = await pool.connect();
     console.log('Connected successfully. Running migration 001_initial_schema.sql...');
 
-    const migrationPath = path.join(__dirname, '001_initial_schema.sql');
-    const sql = fs.readFileSync(migrationPath, 'utf8');
+    const migrationFiles = fs
+      .readdirSync(__dirname)
+      .filter((f) => f.endsWith('.sql'))
+      .sort();
 
-    await client.query(sql);
-    console.log('Migration executed successfully! Tables & indexes are ready.');
+    for (const file of migrationFiles) {
+      const migrationPath = path.join(__dirname, file);
+      const sql = fs.readFileSync(migrationPath, 'utf8');
+      await client.query(sql);
+      console.log(`Migration ${file} executed successfully!`);
+    }
 
     client.release();
     await pool.end();

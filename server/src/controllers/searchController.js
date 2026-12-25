@@ -72,8 +72,6 @@ async function searchResources(req, res, next) {
       LEFT JOIN resource_files rf ON rf.resource_id = r.id
       WHERE ${whereClause}
     `;
-    const countRes = await db.query(countSql, params);
-    const total = parseInt(countRes.rows[0]?.total || '0', 10);
 
     // Fetch matching resources with rank/relevance
     const sql = `
@@ -103,7 +101,11 @@ async function searchResources(req, res, next) {
     `;
 
     const dataParams = [...params, limitNum, offset];
-    const dataRes = await db.query(sql, dataParams);
+    const [countRes, dataRes] = await Promise.all([
+      db.query(countSql, params),
+      db.query(sql, dataParams),
+    ]);
+    const total = parseInt(countRes.rows[0]?.total || '0', 10);
 
     const results = dataRes.rows.map((row) => ({
       id: row.id,

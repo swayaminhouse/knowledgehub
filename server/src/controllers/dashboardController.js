@@ -6,86 +6,50 @@ async function getSummary(req, res, next) {
     const userId = req.user.id;
     const isAdmin = req.user.role === 'admin';
 
-    let totalResourcesRes;
-    let totalDocumentsRes;
-    let totalLinksRes;
+    const resourceCountsQuery = isAdmin
+      ? db.query(
+          `SELECT
+             COUNT(DISTINCT r.id) AS total_resources,
+             COUNT(DISTINCT rf.resource_id) AS total_documents,
+             COUNT(DISTINCT rl.resource_id) AS total_links
+           FROM resources r
+           LEFT JOIN resource_files rf ON rf.resource_id = r.id
+           LEFT JOIN resource_links rl ON rl.resource_id = r.id
+           WHERE r.status = 'active'`
+        )
+      : db.query(
+          `SELECT
+             COUNT(DISTINCT r.id) AS total_resources,
+             COUNT(DISTINCT rf.resource_id) AS total_documents,
+             COUNT(DISTINCT rl.resource_id) AS total_links
+           FROM resources r
+           LEFT JOIN resource_files rf ON rf.resource_id = r.id
+           LEFT JOIN resource_links rl ON rl.resource_id = r.id
+           WHERE r.user_id = $1 AND r.status = 'active'`,
+          [userId]
+        );
 
-    if (isAdmin) {
-      // Admin: count active resources uploaded by all users.
-      totalResourcesRes = await db.query(
-        `SELECT COUNT(*) AS count
-         FROM resources
-         WHERE status = 'active'`
-      );
-
-      // Admin: count all resources that have an uploaded file.
-      totalDocumentsRes = await db.query(
-        `SELECT COUNT(DISTINCT r.id) AS count
-         FROM resources r
-         INNER JOIN resource_files rf ON rf.resource_id = r.id
-         WHERE r.status = 'active'`
-      );
-
-      // Admin: count all saved learning links.
-      totalLinksRes = await db.query(
-        `SELECT COUNT(DISTINCT r.id) AS count
-         FROM resources r
-         INNER JOIN resource_links rl ON rl.resource_id = r.id
-         WHERE r.status = 'active'`
-      );
-    } else {
-      // Regular user: count only their own resources.
-      totalResourcesRes = await db.query(
-        `SELECT COUNT(*) AS count
-         FROM resources
-         WHERE user_id = $1 AND status = 'active'`,
-        [userId]
-      );
-
-      totalDocumentsRes = await db.query(
-        `SELECT COUNT(DISTINCT r.id) AS count
-         FROM resources r
-         INNER JOIN resource_files rf ON rf.resource_id = r.id
-         WHERE r.user_id = $1 AND r.status = 'active'`,
-        [userId]
-      );
-
-      totalLinksRes = await db.query(
-        `SELECT COUNT(DISTINCT r.id) AS count
-         FROM resources r
-         INNER JOIN resource_links rl ON rl.resource_id = r.id
-         WHERE r.user_id = $1 AND r.status = 'active'`,
-        [userId]
-      );
-    }
-
-    // Notes are private, so count only the logged-in user's notes.
-    const totalNotesRes = await db.query(
+    const totalNotesQuery = db.query(
       `SELECT COUNT(*) AS count
        FROM notes
        WHERE user_id = $1`,
       [userId]
     );
 
+    const [countsRes, totalNotesRes] = await Promise.all([
+      resourceCountsQuery,
+      totalNotesQuery,
+    ]);
+
+    const counts = countsRes.rows[0] || {};
+
     return res.status(200).json({
       success: true,
       data: {
-        totalResources: parseInt(
-          totalResourcesRes.rows[0]?.count || '0',
-          10
-        ),
-        totalDocuments: parseInt(
-          totalDocumentsRes.rows[0]?.count || '0',
-          10
-        ),
-        totalLinks: parseInt(
-          totalLinksRes.rows[0]?.count || '0',
-          10
-        ),
-        totalNotes: parseInt(
-          totalNotesRes.rows[0]?.count || '0',
-          10
-        ),
+        totalResources: parseInt(counts.total_resources || '0', 10),
+        totalDocuments: parseInt(counts.total_documents || '0', 10),
+        totalLinks: parseInt(counts.total_links || '0', 10),
+        totalNotes: parseInt(totalNotesRes.rows[0]?.count || '0', 10),
       },
     });
   } catch (error) {
@@ -99,62 +63,58 @@ async function getRecent(req, res, next) {
     const userId = req.user.id;
     const isAdmin = req.user.role === 'admin';
 
-    let recentlyAddedRes;
-
-    if (isAdmin) {
-      // Admin: latest active resources uploaded by all users.
-      recentlyAddedRes = await db.query(
-        `SELECT
-          r.id,
-          r.title,
-          r.description,
-          r.resource_type,
-          r.subject,
-          r.created_at,
-          r.last_accessed_at,
-          rf.id AS file_id,
-          rf.original_name AS file_name,
-          rf.mime_type,
-          rl.id AS link_id,
-          rl.url AS link_url,
-          rl.provider AS link_provider,
-          u.name AS uploader_name,
-          u.email AS uploader_email
-        FROM resources r
-        LEFT JOIN resource_files rf ON rf.resource_id = r.id
-        LEFT JOIN resource_links rl ON rl.resource_id = r.id
-        LEFT JOIN users u ON u.id = r.user_id
-        WHERE r.status = 'active'
-        ORDER BY r.created_at DESC`
-      );
-    } else {
-      // Regular user: latest active resources uploaded by themselves.
-      recentlyAddedRes = await db.query(
-        `SELECT
-          r.id,
-          r.title,
-          r.description,
-          r.resource_type,
-          r.subject,
-          r.created_at,
-          r.last_accessed_at,
-          rf.id AS file_id,
-          rf.original_name AS file_name,
-          rf.mime_type,
-          rl.id AS link_id,
-          rl.url AS link_url,
-          rl.provider AS link_provider
-        FROM resources r
-        LEFT JOIN resource_files rf ON rf.resource_id = r.id
-        LEFT JOIN resource_links rl ON rl.resource_id = r.id
-        WHERE r.user_id = $1 AND r.status = 'active'
-        ORDER BY r.created_at DESC`,
-        [userId]
-      );
-    }
+    const recentlyAddedQuery = isAdmin
+      ? db.query(
+          `SELECT
+            r.id,
+            r.title,
+            r.description,
+            r.resource_type,
+            r.subject,
+            r.created_at,
+            r.last_accessed_at,
+            rf.id AS file_id,
+            rf.original_name AS file_name,
+            rf.mime_type,
+            rl.id AS link_id,
+            rl.url AS link_url,
+            rl.provider AS link_provider,
+            u.name AS uploader_name,
+            u.email AS uploader_email
+          FROM resources r
+          LEFT JOIN resource_files rf ON rf.resource_id = r.id
+          LEFT JOIN resource_links rl ON rl.resource_id = r.id
+          LEFT JOIN users u ON u.id = r.user_id
+          WHERE r.status = 'active'
+          ORDER BY r.created_at DESC
+          LIMIT 24`
+        )
+      : db.query(
+          `SELECT
+            r.id,
+            r.title,
+            r.description,
+            r.resource_type,
+            r.subject,
+            r.created_at,
+            r.last_accessed_at,
+            rf.id AS file_id,
+            rf.original_name AS file_name,
+            rf.mime_type,
+            rl.id AS link_id,
+            rl.url AS link_url,
+            rl.provider AS link_provider
+          FROM resources r
+          LEFT JOIN resource_files rf ON rf.resource_id = r.id
+          LEFT JOIN resource_links rl ON rl.resource_id = r.id
+          WHERE r.user_id = $1 AND r.status = 'active'
+          ORDER BY r.created_at DESC
+          LIMIT 24`,
+          [userId]
+        );
 
     // Recently accessed resources remain limited to the logged-in user.
-    const recentlyAccessedRes = await db.query(
+    const recentlyAccessedQuery = db.query(
       `SELECT
         r.id,
         r.title,
@@ -175,9 +135,15 @@ async function getRecent(req, res, next) {
       WHERE r.user_id = $1
         AND r.status = 'active'
         AND r.last_accessed_at IS NOT NULL
-      ORDER BY r.last_accessed_at DESC`,
+      ORDER BY r.last_accessed_at DESC
+      LIMIT 24`,
       [userId]
     );
+
+    const [recentlyAddedRes, recentlyAccessedRes] = await Promise.all([
+      recentlyAddedQuery,
+      recentlyAccessedQuery,
+    ]);
 
     const mapResource = (row) => ({
       id: row.id,

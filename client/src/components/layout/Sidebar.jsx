@@ -44,6 +44,9 @@ export function Sidebar({ isOpen, onClose }) {
             <img
               src="/swayam-solutions-logo.png"
               alt="Swayam Solutions"
+              width={42}
+              height={42}
+              decoding="async"
               className="sidebar-brand-logo"
             />
 
