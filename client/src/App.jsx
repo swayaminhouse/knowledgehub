@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext';
 import { FAQProvider } from './context/FAQContext';
 import { ProtectedRoute } from './components/common/ProtectedRoute';
 import { AppLayout } from './components/layout/AppLayout';
+import { BackgroundGraphics } from './components/common/BackgroundGraphics';
 
 const lazyNamed = (importer, exportName) =>
   lazy(() => importer().then((m) => ({ default: m[exportName] })));
@@ -59,6 +60,7 @@ export default function App() {
   return (
     <AuthProvider>
       <FAQProvider>
+        <BackgroundGraphics />
         <BrowserRouter>
           <Suspense fallback={<PageFallback />}>
             <Routes>

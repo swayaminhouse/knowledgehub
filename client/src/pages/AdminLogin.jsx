@@ -57,7 +57,9 @@ export function AdminLogin() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: '#f1f5f9',
+                backgroundColor: 'transparent',
+                position: 'relative',
+                zIndex: 1,
                 padding: '24px',
             }}
         >
@@ -70,7 +72,6 @@ export function AdminLogin() {
                     borderRadius: '20px',
                     boxShadow: '0 15px 45px rgba(0, 60, 82, 0.10)',
                     overflow: 'hidden',
-                    backgroundColor: '#ffffff',
                 }}
             >
                 {/* Brand accent line */}

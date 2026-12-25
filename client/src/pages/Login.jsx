@@ -67,7 +67,9 @@ export function Login() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'linear-gradient(135deg, #f7f9fc 0%, #eef3f8 100%)',
+        background: 'transparent',
+        position: 'relative',
+        zIndex: 1,
         padding: '24px',
       }}
     >
@@ -80,7 +82,6 @@ export function Login() {
           borderRadius: '24px',
           boxShadow: '0 25px 60px rgba(37, 56, 124, 0.16)',
           overflow: 'hidden',
-          backgroundColor: '#ffffff',
         }}
       >
         {/* Brand accent line */}

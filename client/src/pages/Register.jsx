@@ -57,7 +57,9 @@ export function Register() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: '#f8fafc',
+        backgroundColor: 'transparent',
+        position: 'relative',
+        zIndex: 1,
         padding: '1.5rem',
       }}
     >
