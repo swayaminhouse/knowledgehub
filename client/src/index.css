@@ -1367,25 +1367,25 @@ select:focus-visible {
 }
 
 /* ==========================================================================
-   Saraswati Mata Bottom-Right Medallion & Veena Sur Burst
+   Saraswati Mata Bottom-Right Medallion & Full-Screen Veena Sur Burst
    ========================================================================== */
 
 .saraswati-widget-wrap {
   position: fixed;
-  right: 20px;
-  bottom: 20px;
+  right: 18px;
+  bottom: 18px;
   z-index: 950;
   pointer-events: none;
 }
 
 .saraswati-medallion {
   pointer-events: auto;
-  width: 84px;
-  height: 84px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
-  padding: 3px;
-  background: linear-gradient(135deg, rgba(254, 173, 6, 0.9), rgba(3, 112, 78, 0.75));
-  box-shadow: 0 10px 28px rgba(0, 60, 82, 0.22);
+  padding: 2.5px;
+  background: linear-gradient(135deg, rgba(254, 173, 6, 0.95), rgba(3, 112, 78, 0.8));
+  box-shadow: 0 8px 22px rgba(0, 60, 82, 0.22);
   border: none;
   cursor: pointer;
   overflow: hidden;
@@ -1396,8 +1396,8 @@ select:focus-visible {
 }
 
 .saraswati-medallion:hover {
-  transform: translateY(-3px) scale(1.04);
-  box-shadow: 0 14px 34px rgba(254, 173, 6, 0.38);
+  transform: translateY(-3px) scale(1.06);
+  box-shadow: 0 12px 28px rgba(254, 173, 6, 0.42);
 }
 
 .saraswati-medallion.is-playing {
@@ -1416,58 +1416,91 @@ select:focus-visible {
 @keyframes veena-glow {
   0% {
     transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(254, 173, 6, 0.7);
+    box-shadow: 0 0 0 0 rgba(254, 173, 6, 0.8);
   }
   30% {
-    transform: scale(1.07);
-    box-shadow: 0 0 26px 8px rgba(254, 173, 6, 0.55);
+    transform: scale(1.1);
+    box-shadow: 0 0 28px 10px rgba(254, 173, 6, 0.6);
   }
   100% {
     transform: scale(1);
-    box-shadow: 0 10px 28px rgba(0, 60, 82, 0.22);
+    box-shadow: 0 8px 22px rgba(0, 60, 82, 0.22);
   }
 }
 
-.saraswati-sur-stream {
-  position: absolute;
-  left: 50%;
-  top: 22px;
-  width: 0;
-  height: 0;
+.saraswati-fullscreen-burst {
+  position: fixed;
+  inset: 0;
+  z-index: 940;
   pointer-events: none;
+  overflow: hidden;
+}
+
+.saraswati-light-wave {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(254, 173, 6, 0.45) 0%, rgba(3, 112, 78, 0.18) 45%, transparent 72%);
+  animation: sur-light-wave 1.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes sur-light-wave {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.5);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(26);
+  }
 }
 
 .saraswati-sur-particle {
   position: absolute;
+  right: 42px;
+  bottom: 42px;
   font-family: var(--font-heading);
   font-weight: 800;
-  font-size: 16px;
   line-height: 1;
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   opacity: 0;
-  text-shadow: 0 2px 8px rgba(255, 255, 255, 0.9);
-  animation: sur-float-burst 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+  text-shadow: 0 0 12px rgba(254, 173, 6, 0.65), 0 2px 8px rgba(255, 255, 255, 0.95);
+  animation: sur-fullscreen-sweep 1.6s cubic-bezier(0.18, 0.88, 0.32, 1) forwards;
   animation-delay: var(--sur-delay, 0ms);
 }
 
-@keyframes sur-float-burst {
+.saraswati-sparkle-glow {
+  filter: drop-shadow(0 0 10px rgba(254, 173, 6, 0.95));
+}
+
+.saraswati-light-orb {
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 16px 5px currentColor;
+}
+
+@keyframes sur-fullscreen-sweep {
   0% {
     opacity: 0;
-    transform: translate3d(0, 0, 0) scale(0.5) rotate(0deg);
+    transform: translate3d(0, 0, 0) scale(0.4) rotate(0deg);
   }
-  20% {
+  18% {
     opacity: 1;
-    transform: translate3d(calc(var(--sur-dx) * 0.3), calc(var(--sur-dy) * 0.3), 0) scale(1.1) rotate(var(--sur-rot));
+    transform: translate3d(calc(var(--sur-dx) * 0.25), calc(var(--sur-dy) * 0.25), 0) scale(1.15) rotate(var(--sur-rot));
   }
-  80% {
+  78% {
     opacity: 0.92;
   }
   100% {
     opacity: 0;
-    transform: translate3d(var(--sur-dx), var(--sur-dy), 0) scale(0.95) rotate(var(--sur-rot));
+    transform: translate3d(var(--sur-dx), var(--sur-dy), 0) scale(0.9) rotate(var(--sur-rot));
   }
 }
 
@@ -1478,12 +1511,13 @@ select:focus-visible {
   }
 
   .saraswati-medallion {
-    width: 60px;
-    height: 60px;
+    width: 44px;
+    height: 44px;
   }
 
   .saraswati-sur-particle {
-    font-size: 13px;
+    right: 34px;
+    bottom: 34px;
   }
 }
 
