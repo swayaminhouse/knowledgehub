@@ -76,7 +76,7 @@ export function SaraswatiWidget() {
         aria-label="Play Veena knowledge animation"
       >
         <img
-          src="/saraswati-mata.png"
+          src="/saraswati-mata.jpg"
           alt="Saraswati Mata playing Veena"
           loading="lazy"
           decoding="async"
