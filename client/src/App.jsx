@@ -5,6 +5,7 @@ import { FAQProvider } from './context/FAQContext';
 import { ProtectedRoute } from './components/common/ProtectedRoute';
 import { AppLayout } from './components/layout/AppLayout';
 import { BackgroundGraphics } from './components/common/BackgroundGraphics';
+import { SaraswatiWidget } from './components/common/SaraswatiWidget';
 
 const lazyNamed = (importer, exportName) =>
   lazy(() => importer().then((m) => ({ default: m[exportName] })));
@@ -61,6 +62,7 @@ export default function App() {
     <AuthProvider>
       <FAQProvider>
         <BackgroundGraphics />
+        <SaraswatiWidget />
         <BrowserRouter>
           <Suspense fallback={<PageFallback />}>
             <Routes>

@@ -1367,6 +1367,127 @@ select:focus-visible {
 }
 
 /* ==========================================================================
+   Saraswati Mata Bottom-Right Medallion & Veena Sur Burst
+   ========================================================================== */
+
+.saraswati-widget-wrap {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 950;
+  pointer-events: none;
+}
+
+.saraswati-medallion {
+  pointer-events: auto;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  padding: 3px;
+  background: linear-gradient(135deg, rgba(254, 173, 6, 0.9), rgba(3, 112, 78, 0.75));
+  box-shadow: 0 10px 28px rgba(0, 60, 82, 0.22);
+  border: none;
+  cursor: pointer;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.saraswati-medallion:hover {
+  transform: translateY(-3px) scale(1.04);
+  box-shadow: 0 14px 34px rgba(254, 173, 6, 0.38);
+}
+
+.saraswati-medallion.is-playing {
+  animation: veena-glow 2s ease-out;
+}
+
+.saraswati-medallion img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  background: #ffffff;
+  display: block;
+}
+
+@keyframes veena-glow {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(254, 173, 6, 0.7);
+  }
+  30% {
+    transform: scale(1.07);
+    box-shadow: 0 0 26px 8px rgba(254, 173, 6, 0.55);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 10px 28px rgba(0, 60, 82, 0.22);
+  }
+}
+
+.saraswati-sur-stream {
+  position: absolute;
+  left: 50%;
+  top: 22px;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.saraswati-sur-particle {
+  position: absolute;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 16px;
+  line-height: 1;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  text-shadow: 0 2px 8px rgba(255, 255, 255, 0.9);
+  animation: sur-float-burst 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: var(--sur-delay, 0ms);
+}
+
+@keyframes sur-float-burst {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.5) rotate(0deg);
+  }
+  20% {
+    opacity: 1;
+    transform: translate3d(calc(var(--sur-dx) * 0.3), calc(var(--sur-dy) * 0.3), 0) scale(1.1) rotate(var(--sur-rot));
+  }
+  80% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--sur-dx), var(--sur-dy), 0) scale(0.95) rotate(var(--sur-rot));
+  }
+}
+
+@media (max-width: 640px) {
+  .saraswati-widget-wrap {
+    right: 14px;
+    bottom: 14px;
+  }
+
+  .saraswati-medallion {
+    width: 60px;
+    height: 60px;
+  }
+
+  .saraswati-sur-particle {
+    font-size: 13px;
+  }
+}
+
+/* ==========================================================================
    Accessibility
    ========================================================================== */
 
